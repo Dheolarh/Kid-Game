@@ -10,7 +10,7 @@ namespace KidGame.Editor
     {
         private AgeGroup _targetAgeGroup = AgeGroup.Age3To5;
         private int _levelNumber = 1;
-        private string _levelName = "New Level";
+        private string _levelName = "LESSON 1";
         private string _levelSubtitle = "";
         private string _levelEndTip = "";
         private bool _isUnlockedByDefault = false;
@@ -91,6 +91,12 @@ namespace KidGame.Editor
             if (EditorGUI.EndChangeCheck())
             {
                 if (_levelNumber < 1) _levelNumber = 1;
+                if (string.IsNullOrWhiteSpace(_levelName) ||
+                    _levelName == "New Level" ||
+                    _levelName.StartsWith("LESSON ", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    _levelName = $"LESSON {_levelNumber}";
+                }
                 FindOrCreateDatabase();
                 CheckLevelStatus();
             }
@@ -316,6 +322,7 @@ namespace KidGame.Editor
                             break;
 
                         case GameType.Addition:
+                            page.additionOperation = (ArithmeticOperation)EditorGUILayout.EnumPopup("Operation", page.additionOperation);
                             page.additionSlotCount = EditorGUILayout.IntSlider("Slot Count", page.additionSlotCount, 1, 10);
                             page.additionMinPerGrid = EditorGUILayout.IntField("Min Per Grid Side", page.additionMinPerGrid);
                             page.additionMaxPerGrid = EditorGUILayout.IntField("Max Per Grid Side", page.additionMaxPerGrid);
@@ -413,6 +420,11 @@ namespace KidGame.Editor
                             page.howManyMaxCount = EditorGUILayout.IntField("Max Count Per Type", page.howManyMaxCount);
                             page.howManyDistractorCount = EditorGUILayout.IntSlider("Distractor Types", page.howManyDistractorCount, 0, 5);
                             page.howManyActiveThemeName = EditorGUILayout.TextField("Theme Name (Optional)", page.howManyActiveThemeName);
+                            break;
+
+                        case GameType.Sequence:
+                            page.sequenceSlotCount = EditorGUILayout.IntSlider("Pattern Rows", page.sequenceSlotCount, 1, 10);
+                            page.sequenceColorCount = EditorGUILayout.IntSlider("Active Colors (Tray Cards)", page.sequenceColorCount, 2, 6);
                             break;
                     }
                 }
@@ -578,6 +590,7 @@ namespace KidGame.Editor
                     countingDiceMode = page.countingDiceMode,
                     countingFingerMode = page.countingFingerMode,
                     countingActiveThemeName = page.countingActiveThemeName,
+                    additionOperation = page.additionOperation,
                     additionSlotCount = page.additionSlotCount,
                     additionMinPerGrid = page.additionMinPerGrid,
                     additionMaxPerGrid = page.additionMaxPerGrid,
@@ -628,6 +641,8 @@ namespace KidGame.Editor
                     howManyMaxCount = page.howManyMaxCount,
                     howManyDistractorCount = page.howManyDistractorCount,
                     howManyActiveThemeName = page.howManyActiveThemeName,
+                    sequenceSlotCount = page.sequenceSlotCount,
+                    sequenceColorCount = page.sequenceColorCount,
                     countingPremadeSlotPrefab = page.countingPremadeSlotPrefab,
                     countingPremadeSlotData = page.countingPremadeSlotData,
                     recallPremadeSlotPrefab = page.recallPremadeSlotPrefab,

@@ -11,6 +11,7 @@ using KidGame.Mechanics.Matching;
 using KidGame.Mechanics.NumberRecall;
 using KidGame.Mechanics.Tracing;
 using KidGame.Mechanics.HowMany;
+using KidGame.Mechanics.Sequence;
 
 namespace KidGame.Interface
 {
@@ -36,6 +37,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject recallPortraitGo;
         [SerializeField] private GameObject tracingPortraitGo;
         [SerializeField] private GameObject howManyPortraitGo;
+        [SerializeField] private GameObject sequencePortraitGo;
 
         [Header("Game Mode Prefabs — Landscape")]
         [SerializeField] private GameObject countingLandscapeGo;
@@ -45,6 +47,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject recallLandscapeGo;
         [SerializeField] private GameObject tracingLandscapeGo;
         [SerializeField] private GameObject howManyLandscapeGo;
+        [SerializeField] private GameObject sequenceLandscapeGo;
 
         [Header("UI Visual Styling References")]
         [SerializeField] private Image gameBackgroundImg;
@@ -419,6 +422,9 @@ namespace KidGame.Interface
                         break;
                     case GameType.HowMany:
                         _totalCorrectRequired += page.howManySlotCount;
+                        break;
+                    case GameType.Sequence:
+                        _totalCorrectRequired += page.sequenceSlotCount;
                         break;
                     case GameType.Addition:
                         _totalCorrectRequired += page.additionSlotCount;
@@ -834,6 +840,7 @@ namespace KidGame.Interface
                 case GameType.Recall:     return portrait ? recallPortraitGo     : recallLandscapeGo;
                 case GameType.Tracing:    return portrait ? tracingPortraitGo    : tracingLandscapeGo;
                 case GameType.HowMany:    return portrait ? howManyPortraitGo    : (howManyLandscapeGo != null ? howManyLandscapeGo : howManyPortraitGo);
+                case GameType.Sequence:   return portrait ? sequencePortraitGo   : (sequenceLandscapeGo != null ? sequenceLandscapeGo : sequencePortraitGo);
                 case GameType.Map:        return page != null ? page.customGamePrefab : null;
                 default:                  return page != null ? page.customGamePrefab : null;
             }
@@ -891,7 +898,7 @@ namespace KidGame.Interface
                     var addition = _activeGameModeInstance?.GetComponent<AdditionGameManager>();
                     if (addition != null)
                     {
-                        addition.Configure(page.additionSlotCount, page.additionMinPerGrid, page.additionMaxPerGrid, page.additionDiceMode, page.additionFingerMode, page.additionCountAddMode, page.additionNumbersOnlyMode, page.additionMinOperandCount, page.additionMaxOperandCount, page.additionMinNumberValue, page.additionMaxNumberValue, page.additionActiveThemeName);
+                        addition.Configure(page.additionSlotCount, page.additionMinPerGrid, page.additionMaxPerGrid, page.additionDiceMode, page.additionFingerMode, page.additionCountAddMode, page.additionNumbersOnlyMode, page.additionMinOperandCount, page.additionMaxOperandCount, page.additionMinNumberValue, page.additionMaxNumberValue, page.additionActiveThemeName, page.additionOperation);
                         SetupNextButton(addition.NextButton);
                     }
                     break;
@@ -942,6 +949,15 @@ namespace KidGame.Interface
                     {
                         howMany.Configure(page.howManySlotCount, page.howManyMinCount, page.howManyMaxCount, page.howManyDistractorCount, page.howManyActiveThemeName);
                         SetupNextButton(howMany.NextButton);
+                    }
+                    break;
+
+                case GameType.Sequence:
+                    var sequence = _activeGameModeInstance?.GetComponent<SequenceGameManager>();
+                    if (sequence != null)
+                    {
+                        sequence.Configure(page.sequenceSlotCount, page.sequenceColorCount);
+                        SetupNextButton(sequence.NextButton);
                     }
                     break;
 
@@ -1114,6 +1130,14 @@ namespace KidGame.Interface
                 }
             },
             {
+                GameType.Sequence, new string[]
+                {
+                    "Look at the color pattern, {playername}! Finish each row!",
+                    "Wait, {playername}! Which color comes next in the pattern?",
+                    "Complete every pattern row before moving on, {playername}!"
+                }
+            },
+            {
                 GameType.Addition, new string[]
                 {
                     "Let's solve this math problem first, {playername}!",
@@ -1206,6 +1230,8 @@ namespace KidGame.Interface
                     return "Scroll up {playername}! There are more objects below waiting for you to count!";
                 case GameType.HowMany:
                     return "Scroll up {playername}! There are more items below waiting for you to count!";
+                case GameType.Sequence:
+                    return "Scroll up {playername}! There are more patterns below to complete!";
                 case GameType.Addition:
                     return "Scroll up {playername}! You have more addition problems below to solve!";
                 case GameType.Comparison:
@@ -1975,6 +2001,10 @@ namespace KidGame.Interface
                 case GameType.HowMany:
                     var howMany = _activeGameModeInstance.GetComponent<HowManyGameManager>();
                     return howMany != null && howMany.IsRoundCompleted();
+
+                case GameType.Sequence:
+                    var sequence = _activeGameModeInstance.GetComponent<SequenceGameManager>();
+                    return sequence != null && sequence.IsRoundCompleted();
             }
 
             if (page.customGamePrefab != null)

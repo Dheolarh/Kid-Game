@@ -19,14 +19,17 @@ namespace KidGame.Mechanics.Addition
         private int _lastOperandCount = -1;
         private bool _isSetup = false;
 
-        public void Setup(List<int> numbers, AdditionGameManager manager, GameObject numberPrefab, GameObject plusPrefab, GameObject equalsPrefab)
+        public void Setup(List<int> numbers, AdditionGameManager manager, GameObject numberPrefab, GameObject plusPrefab, GameObject equalsPrefab, bool isSubtraction = false, GameObject minusPrefab = null)
         {
             _isSetup = true;
             _lastOperandCount = numbers.Count;
 
-            int sum = 0;
-            foreach (var num in numbers) sum += num;
-            CorrectSum = sum;
+            int result = numbers.Count > 0 ? numbers[0] : 0;
+            for (int i = 1; i < numbers.Count; i++)
+            {
+                result = isSubtraction ? (result - numbers[i]) : (result + numbers[i]);
+            }
+            CorrectSum = result;
 
             // Clear any existing children in objectBox
             if (objectBox != null)
@@ -61,11 +64,12 @@ namespace KidGame.Mechanics.Addition
 
                     if (i < numbers.Count - 1)
                     {
-                        // Spawn plus sign
-                        var plusGo = Instantiate(plusPrefab, objectBox);
-                        plusGo.name = "plus";
-                        var plusText = plusGo.GetComponentInChildren<TMPro.TMP_Text>();
-                        if (plusText != null) plusText.text = "+";
+                        // Spawn operator sign (+ or -)
+                        GameObject opPrefab = (isSubtraction && minusPrefab != null) ? minusPrefab : plusPrefab;
+                        var opGo = Instantiate(opPrefab, objectBox);
+                        opGo.name = isSubtraction ? "minus" : "plus";
+                        var opText = opGo.GetComponentInChildren<TMPro.TMP_Text>();
+                        if (opText != null) opText.text = isSubtraction ? "-" : "+";
                     }
                 }
             }

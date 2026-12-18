@@ -18,7 +18,15 @@ namespace KidGame.Interface
         Recall,
         Tracing,
         Map,
-        HowMany
+        HowMany,
+        Sequence
+    }
+
+    public enum ArithmeticOperation
+    {
+        Addition,
+        Subtraction,
+        Mixed
     }
 
     [System.Serializable]
@@ -57,6 +65,7 @@ namespace KidGame.Interface
         public PremadeSlotData countingPremadeSlotData;
 
         [Header("Addition Game Settings")]
+        public ArithmeticOperation additionOperation = ArithmeticOperation.Addition;
         public int additionSlotCount = 5;
         public int additionMinPerGrid = 1;
         public int additionMaxPerGrid = 12;
@@ -127,6 +136,12 @@ namespace KidGame.Interface
         public int howManyDistractorCount = 0;
         [Tooltip("Optional theme name to restrict object spawning. Leave empty to use all objects.")]
         public string howManyActiveThemeName;
+
+        [Header("Sequence Game Settings")]
+        [Tooltip("Number of ABAB pattern rows per round.")]
+        public int sequenceSlotCount = 6;
+        [Tooltip("Number of distinct colors used in the round (1 reusable card per color).")]
+        [Range(2, 6)] public int sequenceColorCount = 2;
 
         [Header("Sound Button Settings")]
         [Tooltip("Show the scene-level Sound button on this page. Independent of the Tracing game, which " +

@@ -17,7 +17,7 @@ namespace KidGame.Mechanics.Counting
 
         [Header("Drag")]
         [Tooltip("Pixels the card hovers ABOVE the finger so the number stays visible.")]
-        [SerializeField] private float dragOffsetY  = 120f;
+        [SerializeField] private float dragOffsetY  = 40f;
         [Tooltip("Duration of the snap-to-zone tween.")]
         [SerializeField] private float snapDuration  = 0.2f;
         [Tooltip("Duration of the return-to-tray tween.")]

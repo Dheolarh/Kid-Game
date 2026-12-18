@@ -22,7 +22,55 @@ namespace KidGame.Mechanics.Addition
         [Tooltip("The right sub-answer drop target (optional).")]
         [SerializeField] private AnswerDropZone rightDropZone;
 
+        [Tooltip("The operator Image (+ or -) inside Object box. Auto-found if left empty.")]
+        [SerializeField] private Image operatorImage;
+
+        private Sprite _defaultPlusSprite;
+        private bool _cachedDefaultSprite;
+
         public int CorrectSum { get; private set; }
+
+        private void Awake()
+        {
+            EnsureOperatorImageCached();
+        }
+
+        private void EnsureOperatorImageCached()
+        {
+            if (operatorImage == null)
+            {
+                Transform opTf = transform.Find("Object box/Plus");
+                if (opTf == null) opTf = transform.Find("Plus");
+                if (opTf != null) operatorImage = opTf.GetComponent<Image>();
+            }
+
+            if (!_cachedDefaultSprite && operatorImage != null)
+            {
+                _defaultPlusSprite = operatorImage.sprite;
+                _cachedDefaultSprite = true;
+            }
+        }
+
+        private void ApplyOperatorVisual(bool isSubtraction, AdditionGameManager manager)
+        {
+            EnsureOperatorImageCached();
+            if (operatorImage == null) return;
+
+            if (isSubtraction && manager != null && manager.MinusOperatorSprite != null)
+            {
+                operatorImage.sprite = manager.MinusOperatorSprite;
+            }
+            else if (!isSubtraction && _defaultPlusSprite != null)
+            {
+                operatorImage.sprite = _defaultPlusSprite;
+            }
+
+            var opText = operatorImage.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (opText != null)
+            {
+                opText.text = isSubtraction ? "-" : "+";
+            }
+        }
 
         private Transform ActualLeftGrid => (leftGrid != null && leftGrid.Find("Objects") != null) ? leftGrid.Find("Objects") : leftGrid;
         private Transform ActualRightGrid => (rightGrid != null && rightGrid.Find("Objects") != null) ? rightGrid.Find("Objects") : rightGrid;
@@ -46,13 +94,13 @@ namespace KidGame.Mechanics.Addition
 
         public void Setup(GameObject leftPrefab,  int leftCount,
                           GameObject rightPrefab, int rightCount,
-                          AdditionGameManager manager)
+                          AdditionGameManager manager,
+                          bool isSubtraction = false)
         {
-            CorrectSum = leftCount + rightCount;
+            CorrectSum = isSubtraction ? (leftCount - rightCount) : (leftCount + rightCount);
+            ApplyOperatorVisual(isSubtraction, manager);
             ConfigureGrid(ActualLeftGrid, 100f);
             ConfigureGrid(ActualRightGrid, 100f);
-
-            int counter = 1;
 
             for (int i = 0; i < leftCount; i++)
             {
@@ -60,13 +108,7 @@ namespace KidGame.Mechanics.Addition
                 ForceSize(obj, 100f);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
-                countingObj.SetCountValue(counter);
-                counter++;
-            }
-
-            if (manager != null && manager.CountAddMode)
-            {
-                counter = 1;
+                countingObj.SetCountValue(0);
             }
 
             for (int i = 0; i < rightCount; i++)
@@ -75,8 +117,7 @@ namespace KidGame.Mechanics.Addition
                 ForceSize(obj, 100f);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
-                countingObj.SetCountValue(counter);
-                counter++;
+                countingObj.SetCountValue(0);
             }
 
             bool countAddMode = manager.CountAddMode && leftDropZone != null && rightDropZone != null;
@@ -109,9 +150,10 @@ namespace KidGame.Mechanics.Addition
         public void Setup(List<GameObject> leftDicePrefabs,
                           List<GameObject> rightDicePrefabs,
                           int leftSum, int rightSum,
-                          AdditionGameManager manager)
+                          AdditionGameManager manager,
+                          bool isSubtraction = false)
         {
-            Setup(leftDicePrefabs, rightDicePrefabs, null, null, leftSum, rightSum, manager);
+            Setup(leftDicePrefabs, rightDicePrefabs, null, null, leftSum, rightSum, manager, isSubtraction);
         }
 
         public void Setup(List<GameObject> leftDicePrefabs,
@@ -119,9 +161,11 @@ namespace KidGame.Mechanics.Addition
                           List<int> leftValues,
                           List<int> rightValues,
                           int leftSum, int rightSum,
-                          AdditionGameManager manager)
+                          AdditionGameManager manager,
+                          bool isSubtraction = false)
         {
-            CorrectSum = leftSum + rightSum;
+            CorrectSum = isSubtraction ? (leftSum - rightSum) : (leftSum + rightSum);
+            ApplyOperatorVisual(isSubtraction, manager);
             bool isFinger = (leftDicePrefabs != null && leftDicePrefabs.Count > 0 && leftDicePrefabs[0] != null &&
                              leftDicePrefabs[0].name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0) ||
                             (rightDicePrefabs != null && rightDicePrefabs.Count > 0 && rightDicePrefabs[0] != null &&
@@ -139,8 +183,7 @@ namespace KidGame.Mechanics.Addition
                 ForceSize(obj, cellWidth, cellHeight);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
-                int val = (leftValues != null && i < leftValues.Count) ? leftValues[i] : 0;
-                countingObj.SetCountValue(val);
+                countingObj.SetCountValue(0);
             }
 
             for (int i = 0; i < rightDicePrefabs.Count; i++)
@@ -149,8 +192,7 @@ namespace KidGame.Mechanics.Addition
                 ForceSize(obj, cellWidth, cellHeight);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
-                int val = (rightValues != null && i < rightValues.Count) ? rightValues[i] : 0;
-                countingObj.SetCountValue(val);
+                countingObj.SetCountValue(0);
             }
 
             bool countAddMode = manager.CountAddMode && leftDropZone != null && rightDropZone != null;
@@ -443,8 +485,9 @@ namespace KidGame.Mechanics.Addition
             ForceSize100(obj);
 
             // Tap animation — added automatically, no prefab changes needed
-            if (obj.GetComponent<CountingObject>() == null)
-                obj.AddComponent<CountingObject>();
+            var tapObj = obj.GetComponent<CountingObject>();
+            if (tapObj == null) tapObj = obj.AddComponent<CountingObject>();
+            tapObj.SetCountValue(0);
         }
 
         private static void ForceSize(GameObject obj, float width = 100f, float height = -1f)

@@ -30,6 +30,7 @@ namespace KidGame.Editor
         private const string TracingHeader = "Tracing Game Settings";
         private const string MapHeader = "Map / Custom Game Settings";
         private const string HowManyHeader = "How Many Game Settings";
+        private const string SequenceHeader = "Sequence Game Settings";
 
         /// <summary>Returns the field names that belong to a given game type.</summary>
         private static string[] GetFieldsFor(GameType type)
@@ -47,6 +48,7 @@ namespace KidGame.Editor
                 case GameType.Addition:
                     return new[]
                     {
+                        "additionOperation",
                         "additionSlotCount", "additionMinPerGrid", "additionMaxPerGrid",
                         "additionDiceMode", "additionFingerMode", "additionCountAddMode",
                         "additionNumbersOnlyMode", "additionMinOperandCount", "additionMaxOperandCount",
@@ -98,6 +100,12 @@ namespace KidGame.Editor
                         "howManyDistractorCount", "howManyActiveThemeName"
                     };
 
+                case GameType.Sequence:
+                    return new[]
+                    {
+                        "sequenceSlotCount", "sequenceColorCount"
+                    };
+
                 default:
                     return new string[0];
             }
@@ -115,6 +123,7 @@ namespace KidGame.Editor
                 case GameType.Tracing:    return TracingHeader;
                 case GameType.Map:        return MapHeader;
                 case GameType.HowMany:    return HowManyHeader;
+                case GameType.Sequence:   return SequenceHeader;
                 default:                  return "Game Settings";
             }
         }

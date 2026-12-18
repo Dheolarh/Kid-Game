@@ -51,7 +51,8 @@ namespace KidGame.Mechanics.Addition
         [SerializeField] private GameObject[] fingerPrefabs;
 
         [Header("Mode Configuration")]
-        [Tooltip("If true, requires counting the left/right groups as sub-answers before adding them.")]
+        [SerializeField] private ArithmeticOperation operation = ArithmeticOperation.Addition;
+        [Tooltip("If true, requires counting the left/right groups as sub-answers before adding/subtracting them.")]
         [SerializeField] private bool countAddMode;
 
         public bool CountAddMode => countAddMode;
@@ -68,7 +69,31 @@ namespace KidGame.Mechanics.Addition
         [SerializeField] private int maxNumberValue = 50;
         [SerializeField] private GameObject numberBoxPrefab;
         [SerializeField] private GameObject plusSymbolPrefab;
+        [SerializeField] private GameObject minusSymbolPrefab;
         [SerializeField] private GameObject equalsSymbolPrefab;
+        [Tooltip("Optional sprite override for the minus operator in object-based slots (auto-read from Minus Symbol Prefab if empty).")]
+        [SerializeField] private Sprite minusOperatorSprite;
+
+        public Sprite MinusOperatorSprite
+        {
+            get
+            {
+                if (minusOperatorSprite != null) return minusOperatorSprite;
+                GameObject prefab = minusSymbolPrefab;
+                #if UNITY_EDITOR
+                if (prefab == null)
+                {
+                    prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Arithmetic Game/minus.prefab");
+                }
+                #endif
+                if (prefab != null)
+                {
+                    var img = prefab.GetComponentInChildren<Image>(true);
+                    if (img != null && img.sprite != null) return img.sprite;
+                }
+                return null;
+            }
+        }
 
         public bool NumbersOnlyMode => numbersOnlyMode;
         public Color GetColorForIndex(int idx) => Palette[idx % Palette.Length];
@@ -98,7 +123,7 @@ namespace KidGame.Mechanics.Addition
 
         public Button NextButton => nextButton;
 
-        public void Configure(int slotCount, int minPerGrid, int maxPerGrid, bool diceMode, bool fingerMode, bool countAddMode, bool numbersOnlyMode, int minOperandCount, int maxOperandCount, int minNumberValue, int maxNumberValue, string activeThemeName)
+        public void Configure(int slotCount, int minPerGrid, int maxPerGrid, bool diceMode, bool fingerMode, bool countAddMode, bool numbersOnlyMode, int minOperandCount, int maxOperandCount, int minNumberValue, int maxNumberValue, string activeThemeName, ArithmeticOperation operation = ArithmeticOperation.Addition)
         {
             this.slotCount = slotCount;
             this.minPerGrid = minPerGrid;
@@ -111,6 +136,7 @@ namespace KidGame.Mechanics.Addition
             this.maxOperandCount = maxOperandCount;
             this.minNumberValue = minNumberValue;
             this.maxNumberValue = maxNumberValue;
+            this.operation = operation;
 
             if (themes != null)
             {
@@ -248,6 +274,14 @@ namespace KidGame.Mechanics.Addition
             SetNextButtonInteractable(false);
 
             List<int> sums = new List<int>();
+            List<bool> slotIsSubtraction = new List<bool>(slotCount);
+            for (int s = 0; s < slotCount; s++)
+            {
+                bool isSub = operation == ArithmeticOperation.Subtraction ||
+                             (operation == ArithmeticOperation.Mixed && Random.value < 0.5f);
+                slotIsSubtraction.Add(isSub);
+            }
+
             var slotData = new List<(List<GameObject> leftPrefabs, List<GameObject> rightPrefabs, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
             List<(int left, int right)> normalPairs = null;
             var equations = new List<List<int>>();
@@ -260,22 +294,53 @@ namespace KidGame.Mechanics.Addition
                 {
                     int opCount = Random.Range(minOp, maxOp + 1);
                     var eq = new List<int>();
-                    int sum = 0;
-                    for (int o = 0; o < opCount; o++)
+                    bool isSub = slotIsSubtraction[s];
+
+                    if (isSub)
                     {
-                        int val = Random.Range(minNumberValue, maxNumberValue + 1);
-                        eq.Add(val);
-                        sum += val;
+                        int minStart = Mathf.Min(maxNumberValue, minNumberValue * (opCount - 1) + 1);
+                        int first = Random.Range(Mathf.Max(minNumberValue, minStart), maxNumberValue + 1);
+                        eq.Add(first);
+                        int running = first;
+
+                        for (int o = 1; o < opCount; o++)
+                        {
+                            int remainingOpsAfter = opCount - 1 - o;
+                            int maxAllowed = Mathf.Max(minNumberValue, running - remainingOpsAfter * minNumberValue - 1);
+                            maxAllowed = Mathf.Min(maxAllowed, maxNumberValue);
+                            int val = Random.Range(minNumberValue, maxAllowed + 1);
+                            if (val > running) val = running;
+                            eq.Add(val);
+                            running -= val;
+                        }
+
+                        equations.Add(eq);
+                        sums.Add(running);
                     }
-                    equations.Add(eq);
-                    sums.Add(sum);
+                    else
+                    {
+                        int sum = 0;
+                        for (int o = 0; o < opCount; o++)
+                        {
+                            int val = Random.Range(minNumberValue, maxNumberValue + 1);
+                            eq.Add(val);
+                            sum += val;
+                        }
+                        equations.Add(eq);
+                        sums.Add(sum);
+                    }
                 }
             }
             else if (diceMode || fingerMode)
             {
                 int maxVal = diceMode ? 6 : 5;
-                var rawPairs = GenerateDiceOrFingerPairs(slotCount, minPerGrid, maxPerGrid, maxVal);
-                sums = rawPairs.Select(p => p.leftSum + p.rightSum).ToList();
+                var rawPairs = GenerateDiceOrFingerPairs(slotCount, minPerGrid, maxPerGrid, maxVal, slotIsSubtraction);
+                for (int s = 0; s < rawPairs.Count; s++)
+                {
+                    var pair = rawPairs[s];
+                    bool isSub = slotIsSubtraction[s];
+                    sums.Add(isSub ? (pair.leftSum - pair.rightSum) : (pair.leftSum + pair.rightSum));
+                }
 
                 slotData = new List<(List<GameObject> leftPrefabs, List<GameObject> rightPrefabs, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
                 foreach (var pair in rawPairs)
@@ -293,8 +358,12 @@ namespace KidGame.Mechanics.Addition
             }
             else
             {
-                normalPairs = GenerateUniqueSumPairs(slotCount, minPerGrid, maxPerGrid);
-                sums = normalPairs.Select(p => p.left + p.right).ToList();
+                normalPairs = GenerateUniqueResultPairs(slotCount, minPerGrid, maxPerGrid, slotIsSubtraction);
+                for (int s = 0; s < normalPairs.Count; s++)
+                {
+                    bool isSub = slotIsSubtraction[s];
+                    sums.Add(isSub ? (normalPairs[s].left - normalPairs[s].right) : (normalPairs[s].left + normalPairs[s].right));
+                }
             }
 
             // 4. Collect and shuffle answer values
@@ -303,20 +372,24 @@ namespace KidGame.Mechanics.Addition
             {
                 if (diceMode || fingerMode)
                 {
-                    foreach (var data in slotData)
+                    for (int s = 0; s < slotData.Count; s++)
                     {
+                        var data = slotData[s];
+                        bool isSub = slotIsSubtraction[s];
                         answerValues.Add(data.leftSum);
                         answerValues.Add(data.rightSum);
-                        answerValues.Add(data.leftSum + data.rightSum);
+                        answerValues.Add(isSub ? (data.leftSum - data.rightSum) : (data.leftSum + data.rightSum));
                     }
                 }
                 else
                 {
-                    foreach (var pair in normalPairs)
+                    for (int s = 0; s < normalPairs.Count; s++)
                     {
+                        var pair = normalPairs[s];
+                        bool isSub = slotIsSubtraction[s];
                         answerValues.Add(pair.left);
                         answerValues.Add(pair.right);
-                        answerValues.Add(pair.left + pair.right);
+                        answerValues.Add(isSub ? (pair.left - pair.right) : (pair.left + pair.right));
                     }
                 }
             }
@@ -334,16 +407,17 @@ namespace KidGame.Mechanics.Addition
             }
             Shuffle(colors);
 
-            // 5. Spawn addition slots
+            // 5. Spawn arithmetic slots
             int actualSlotCount = numbersOnlyMode ? equations.Count : ((diceMode || fingerMode) ? slotData.Count : normalPairs.Count);
             for (int i = 0; i < actualSlotCount; i++)
             {
                 var go = Instantiate(prefabToSpawn, slotsContainer);
+                bool isSub = slotIsSubtraction[i];
 
                 if (numbersOnlyMode)
                 {
                     var slot = go.GetComponent<NumbersOnlyAdditionSlot>();
-                    slot.Setup(equations[i], this, numberBoxPrefab, plusSymbolPrefab, equalsSymbolPrefab);
+                    slot.Setup(equations[i], this, numberBoxPrefab, plusSymbolPrefab, equalsSymbolPrefab, isSub, minusSymbolPrefab);
                     _slots.Add(slot);
                 }
                 else
@@ -352,19 +426,19 @@ namespace KidGame.Mechanics.Addition
                     if (diceMode || fingerMode)
                     {
                         var data = slotData[i];
-                        slot.Setup(data.leftPrefabs, data.rightPrefabs, data.leftValues, data.rightValues, data.leftSum, data.rightSum, this);
+                        slot.Setup(data.leftPrefabs, data.rightPrefabs, data.leftValues, data.rightValues, data.leftSum, data.rightSum, this, isSub);
                     }
                     else
                     {
-                        // Pick two different categories specifically for this slot row from active prefabs
+                        // Pick categories for this slot row; subtraction uses the same object type on both sides
                         var catOrder = Enumerable.Range(0, activePrefabs.Length).ToList();
                         Shuffle(catOrder);
                         var leftPrefab  = activePrefabs[catOrder[0]];
-                        var rightPrefab = activePrefabs[catOrder.Count > 1 ? catOrder[1] : catOrder[0]];
+                        var rightPrefab = isSub ? leftPrefab : activePrefabs[catOrder.Count > 1 ? catOrder[1] : catOrder[0]];
 
                         slot.Setup(leftPrefab,  normalPairs[i].left,
                                    rightPrefab, normalPairs[i].right,
-                                   this);
+                                   this, isSub);
                     }
                     _slots.Add(slot);
                 }
@@ -415,10 +489,10 @@ namespace KidGame.Mechanics.Addition
             _cards.Clear();
         }
 
-        private List<(List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)> GenerateDiceOrFingerPairs(int count, int minPerGrid, int maxPerGrid, int maxValPerItem)
+        private List<(List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)> GenerateDiceOrFingerPairs(int count, int minPerGrid, int maxPerGrid, int maxValPerItem, List<bool> slotIsSubtraction)
         {
             var results = new List<(List<int>, List<int>, int, int)>();
-            var normalPairs = GenerateUniqueSumPairs(count, minPerGrid, maxPerGrid);
+            var normalPairs = GenerateUniqueResultPairs(count, minPerGrid, maxPerGrid, slotIsSubtraction);
 
             foreach (var pair in normalPairs)
             {
@@ -453,32 +527,67 @@ namespace KidGame.Mechanics.Addition
 
         // ── Generation Helpers ────────────────────────────────────────────────
 
-        private List<(int left, int right)> GenerateUniqueSumPairs(int count, int min, int max)
+        private List<(int left, int right)> GenerateUniqueResultPairs(int count, int min, int max, List<bool> slotIsSubtraction)
         {
-            var pairs    = new List<(int, int)>();
-            var usedSums = new HashSet<int>();
-            int maxTries = 500;
+            var pairs = new List<(int, int)>();
+            var usedResults = new HashSet<int>();
 
-            while (pairs.Count < count && maxTries-- > 0)
+            for (int i = 0; i < count; i++)
             {
-                int left  = Random.Range(min, max + 1);
-                int right = Random.Range(min, max + 1);
-                int sum   = left + right;
+                bool isSub = (slotIsSubtraction != null && i < slotIsSubtraction.Count) && slotIsSubtraction[i];
+                int chosenLeft = min;
+                int chosenRight = min;
+                bool foundUnique = false;
 
-                if (!usedSums.Contains(sum))
+                int maxTries = 500;
+                while (maxTries-- > 0)
                 {
-                    pairs.Add((left, right));
-                    usedSums.Add(sum);
-                }
-            }
+                    int left, right;
+                    if (isSub)
+                    {
+                        if (max > min)
+                        {
+                            left = Random.Range(min + 1, max + 1);
+                            right = Random.Range(min, left);
+                        }
+                        else
+                        {
+                            left = min;
+                            right = min;
+                        }
+                    }
+                    else
+                    {
+                        left = Random.Range(min, max + 1);
+                        right = Random.Range(min, max + 1);
+                    }
 
-            // If unique sums ran out (e.g. requested count > total unique sums), fill remaining slots with random picks from range
-            maxTries = 500;
-            while (pairs.Count < count && maxTries-- > 0)
-            {
-                int left  = Random.Range(min, max + 1);
-                int right = Random.Range(min, max + 1);
-                pairs.Add((left, right));
+                    int result = isSub ? (left - right) : (left + right);
+                    if (!usedResults.Contains(result))
+                    {
+                        chosenLeft = left;
+                        chosenRight = right;
+                        usedResults.Add(result);
+                        foundUnique = true;
+                        break;
+                    }
+                }
+
+                if (!foundUnique)
+                {
+                    if (isSub && max > min)
+                    {
+                        chosenLeft = Random.Range(min + 1, max + 1);
+                        chosenRight = Random.Range(min, chosenLeft);
+                    }
+                    else
+                    {
+                        chosenLeft = Random.Range(min, max + 1);
+                        chosenRight = Random.Range(min, max + 1);
+                    }
+                }
+
+                pairs.Add((chosenLeft, chosenRight));
             }
 
             return pairs;
