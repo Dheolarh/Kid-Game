@@ -22,7 +22,9 @@ namespace KidGame.Interface
         [SerializeField] private TMP_Text pageIndicatorText;
 
         [Header("Dynamic Database Settings")]
-        [SerializeField] private LevelDatabase levelDatabase; // Drop your LevelDatabase asset here!
+        [SerializeField] private LevelDatabase levelDatabase; // Age 3-5 LevelDatabase asset
+        [SerializeField] private LevelDatabase age6To8Database; // Age 6-8 LevelDatabase asset
+        [SerializeField] private LevelDatabase age9To10Database; // Age 9-10 LevelDatabase asset
         [SerializeField] private ThemeDatabase themeDatabase; // Drop your ThemeDatabase asset here!
         [SerializeField] private int levelsPerPage = 9;
         [SerializeField] private float transitionDuration = 0.4f;
@@ -73,19 +75,34 @@ namespace KidGame.Interface
                     DestroyImmediate(child.gameObject);
             }
 
-            if (levelDatabase == null || levelDatabase.allLevels.Count == 0)
+            AgeGroup activeAgeGroup = AgeGroupUtility.GetActiveAgeGroup();
+            LevelDatabase activeDatabase = GetDatabaseForAgeGroup(activeAgeGroup);
+            if (activeDatabase == null || activeDatabase.allLevels.Count == 0)
             {
-                Debug.LogWarning("[LevelSelectManager] LevelDatabase is empty or unassigned.");
+                Debug.LogWarning($"[LevelSelectManager] LevelDatabase for {activeAgeGroup} is empty or unassigned.");
+                _totalPages = 1;
+                _currentPage = 0;
+                UpdateNavigationUI();
                 return;
             }
 
-            int totalLevels = levelDatabase.allLevels.Count;
+            var filteredLevels = activeDatabase.GetLevelsForAgeGroup(activeAgeGroup);
+            if (filteredLevels.Count == 0)
+            {
+                Debug.LogWarning($"[LevelSelectManager] No levels found in LevelDatabase for age group {activeAgeGroup}.");
+                _totalPages = 1;
+                _currentPage = 0;
+                UpdateNavigationUI();
+                return;
+            }
+
+            int totalLevels = filteredLevels.Count;
             _totalPages = Mathf.CeilToInt((float)totalLevels / levelsPerPage);
             if (_totalPages < 1) _totalPages = 1;
 
             ConfigureContentLayout();
 
-            // Spawn dynamic pages and buttons based on Database entry counts
+            // Spawn dynamic pages and buttons based on filtered Database entry counts
             int spawnedLevels = 0;
             for (int p = 0; p < _totalPages; p++)
             {
@@ -111,7 +128,7 @@ namespace KidGame.Interface
                 int levelsOnThisPage = Mathf.Min(levelsPerPage, totalLevels - spawnedLevels);
                 for (int i = 0; i < levelsOnThisPage; i++)
                 {
-                    LevelData data = levelDatabase.allLevels[spawnedLevels];
+                    LevelData data = filteredLevels[spawnedLevels];
                     spawnedLevels++;
                     if (data == null) continue;
 
@@ -127,12 +144,13 @@ namespace KidGame.Interface
                             label.text = data.levelNumber.ToString();
                         }
 
-                        // 2. Setup progression state (unlocked state check using actual level number)
-                        bool isUnlocked = PlayerPrefs.GetInt($"Level_Unlocked_{data.levelNumber}", (data.isUnlockedByDefault || data.levelNumber == 1) ? 1 : 0) == 1;
+                        // 2. Setup progression state (unlocked state check using per-age-group key)
+                        string unlockedKey = AgeGroupUtility.GetUnlockedKey(activeAgeGroup, data.levelNumber);
+                        bool isUnlocked = PlayerPrefs.GetInt(unlockedKey, (data.isUnlockedByDefault || data.levelNumber == 1) ? 1 : 0) == 1;
 
                         // 3. Style level button and stars
                         var levelUI = btnGo.GetComponent<LevelButtonUI>();
-                        int starsCount = PlayerPrefs.GetInt($"Level_Stars_{data.levelNumber}", 0);
+                        int starsCount = PlayerPrefs.GetInt(AgeGroupUtility.GetStarsKey(activeAgeGroup, data.levelNumber), 0);
                         if (levelUI != null)
                         {
                             if (levelUI.buttonBackground != null)
@@ -200,31 +218,60 @@ namespace KidGame.Interface
             Canvas.ForceUpdateCanvases();
 
             // Auto-navigate to the page containing the current active/unlocked level
-            int targetLevelNumber = 1;
-            if (GameFlowManager.ActiveLevel != null)
+            int targetListIndex = 0;
+            if (GameFlowManager.ActiveLevel != null && GameFlowManager.ActiveLevel.targetAgeGroup == activeAgeGroup)
             {
-                targetLevelNumber = GameFlowManager.ActiveLevel.levelNumber;
+                int foundIndex = filteredLevels.FindIndex(l => l.levelNumber == GameFlowManager.ActiveLevel.levelNumber);
+                if (foundIndex >= 0) targetListIndex = foundIndex;
             }
             else
             {
-                // Find highest unlocked level
-                for (int lvlNum = 1; lvlNum <= totalLevels; lvlNum++)
+                // Find highest unlocked level in this age group
+                for (int i = 0; i < filteredLevels.Count; i++)
                 {
-                    bool isUnlocked = PlayerPrefs.GetInt($"Level_Unlocked_{lvlNum}", (lvlNum == 1) ? 1 : 0) == 1;
+                    LevelData lvl = filteredLevels[i];
+                    string unlockedKey = AgeGroupUtility.GetUnlockedKey(activeAgeGroup, lvl.levelNumber);
+                    bool isUnlocked = PlayerPrefs.GetInt(unlockedKey, (lvl.isUnlockedByDefault || lvl.levelNumber == 1) ? 1 : 0) == 1;
                     if (isUnlocked)
                     {
-                        targetLevelNumber = lvlNum;
+                        targetListIndex = i;
                     }
                 }
             }
 
-            int targetPageIndex = (targetLevelNumber - 1) / levelsPerPage;
+            int targetPageIndex = targetListIndex / levelsPerPage;
             _currentPage = Mathf.Clamp(targetPageIndex, 0, _totalPages - 1);
             float normalizedPos = (_totalPages > 1) ? (float)_currentPage / (_totalPages - 1) : 0f;
             scrollRect.horizontalNormalizedPosition = normalizedPos;
 
             UpdateNavigationUI();
             UpdatePageSizes();
+        }
+
+        private LevelDatabase GetDatabaseForAgeGroup(AgeGroup ageGroup)
+        {
+            LevelDatabase db = null;
+            switch (ageGroup)
+            {
+                case AgeGroup.Age6To8:
+                    db = age6To8Database;
+                    break;
+                case AgeGroup.Age9To10:
+                    db = age9To10Database;
+                    break;
+                default:
+                    db = levelDatabase;
+                    break;
+            }
+
+            #if UNITY_EDITOR
+            if (db == null)
+            {
+                db = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDatabase>($"Assets/Levels/{ageGroup}/LevelDatabase.asset");
+            }
+            #endif
+
+            return db != null ? db : levelDatabase;
         }
 
         private void ConfigureContentLayout()

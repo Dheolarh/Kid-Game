@@ -469,10 +469,10 @@ namespace KidGame.Interface
                     .OnComplete(() => ageAnswerSlot.transform.localScale = Vector3.one);
             }
 
-            // Check if selected age is in the deployed working age group (Ages 3 - 5)
-            if (age >= 3 && age <= 5)
+            // Check if selected age is in the deployed working age groups (Ages 3 - 8)
+            if (age >= 3 && age <= 8)
             {
-                // Deployed Age (Ages 3 - 5)
+                // Deployed Age (Ages 3 - 8)
                 string firstName = PlayerPrefs.GetString("SingleWordName", "Buddy");
 
                 // Only re-type intro greeting if we were previously showing the unavailable message
@@ -496,9 +496,9 @@ namespace KidGame.Interface
             }
             else
             {
-                // Unavailable Age Group (Ages 6 - 10)
+                // Unavailable Age Group (Ages 9 - 10)
                 _showingUnavailableAgeMessage = true;
-                string unavailableMsg = "Lessons are not yet available for ages 6 - 10, but it's coming!";
+                string unavailableMsg = "Lessons are not yet available for ages 9 - 10, but it's coming!";
                 if (ageMascotSpeechText != null)
                 {
                     StartTypewriter(ageMascotSpeechText, unavailableMsg);
@@ -508,7 +508,7 @@ namespace KidGame.Interface
                     PlayMascotGreeting(ageMascotAnimator);
                 }
 
-                // Hide / disable Next button until a working age (3 - 5) is selected
+                // Hide / disable Next button until a working age (3 - 8) is selected
                 if (ageNextButton != null)
                 {
                     ageNextButton.interactable = false;
@@ -529,15 +529,17 @@ namespace KidGame.Interface
 
         private void OnAgeNextClicked()
         {
-            if (_selectedAge < 3 || _selectedAge > 5)
+            if (_selectedAge < 3 || _selectedAge > 8)
             {
-                Debug.LogWarning($"[ProfileScreenController] Selected age {_selectedAge} is not in deployed range (3-5). Cannot advance.");
+                Debug.LogWarning($"[ProfileScreenController] Selected age {_selectedAge} is not in deployed range (3-8). Cannot advance.");
                 return;
             }
 
+            AgeGroup selectedGroup = AgeGroupUtility.FromAge(_selectedAge);
             PlayerPrefs.SetInt("PlayerAge", _selectedAge);
-            PlayerPrefs.SetString("PlayerAgeGroup", "3-5");
+            PlayerPrefs.SetString("PlayerAgeGroup", AgeGroupUtility.ToPlayerPrefsString(selectedGroup));
             PlayerPrefs.Save();
+            ProfileMenuController.InvalidateStarCache();
 
             SwitchPage(agePage, avatarPage, PlayAvatarIntro);
         }

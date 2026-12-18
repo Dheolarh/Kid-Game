@@ -29,6 +29,7 @@ namespace KidGame.Editor
         private const string RecallHeader = "Recall Game Settings";
         private const string TracingHeader = "Tracing Game Settings";
         private const string MapHeader = "Map / Custom Game Settings";
+        private const string HowManyHeader = "How Many Game Settings";
 
         /// <summary>Returns the field names that belong to a given game type.</summary>
         private static string[] GetFieldsFor(GameType type)
@@ -90,6 +91,13 @@ namespace KidGame.Editor
                 case GameType.Map:
                     return new[] { "customGamePrefab" };
 
+                case GameType.HowMany:
+                    return new[]
+                    {
+                        "howManySlotCount", "howManyMinCount", "howManyMaxCount",
+                        "howManyDistractorCount", "howManyActiveThemeName"
+                    };
+
                 default:
                     return new string[0];
             }
@@ -106,6 +114,7 @@ namespace KidGame.Editor
                 case GameType.Recall:     return RecallHeader;
                 case GameType.Tracing:    return TracingHeader;
                 case GameType.Map:        return MapHeader;
+                case GameType.HowMany:    return HowManyHeader;
                 default:                  return "Game Settings";
             }
         }

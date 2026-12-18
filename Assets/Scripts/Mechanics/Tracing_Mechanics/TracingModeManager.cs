@@ -1514,18 +1514,21 @@ namespace KidGame.Mechanics.Tracing
 
             if (activeList.Count == 0) return false;
 
+            int validTracerCount = 0;
             foreach (var row in activeList)
             {
+                if (row == null) continue;
                 foreach (var tracer in row)
                 {
                     if (tracer == null) continue;
+                    validTracerCount++;
                     if (!tracer.IsCompleted)
                     {
                         return false;
                     }
                 }
             }
-            return true;
+            return validTracerCount > 0;
         }
 
         private void CheckNormalModeComplete()

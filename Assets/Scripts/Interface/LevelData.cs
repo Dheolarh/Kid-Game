@@ -17,7 +17,8 @@ namespace KidGame.Interface
         Matching,
         Recall,
         Tracing,
-        Map
+        Map,
+        HowMany
     }
 
     [System.Serializable]
@@ -117,6 +118,16 @@ namespace KidGame.Interface
         [Tooltip("Custom / Map game mode prefab. Spawns directly into the scene as an independent game mode without using slots.")]
         public GameObject customGamePrefab;
 
+        [Header("How Many Game Settings")]
+        [Tooltip("Number of distinct object types to count in the bottom slots.")]
+        public int howManySlotCount = 4;
+        public int howManyMinCount = 1;
+        public int howManyMaxCount = 6;
+        [Tooltip("Optional extra object types spawned in the box that are NOT in the bottom slots.")]
+        public int howManyDistractorCount = 0;
+        [Tooltip("Optional theme name to restrict object spawning. Leave empty to use all objects.")]
+        public string howManyActiveThemeName;
+
         [Header("Sound Button Settings")]
         [Tooltip("Show the scene-level Sound button on this page. Independent of the Tracing game, which " +
                  "always shows the button so the traced letter/number can be heard.")]
@@ -155,5 +166,70 @@ namespace KidGame.Interface
         [Tooltip("Scene to load if not using the dynamic scriptable game scene.")]
         public string sceneToLoad = "Game";
         public Sprite levelIcon;
+    }
+
+    public static class AgeGroupUtility
+    {
+        public static AgeGroup FromAge(int age)
+        {
+            if (age <= 5) return AgeGroup.Age3To5;
+            if (age <= 8) return AgeGroup.Age6To8;
+            return AgeGroup.Age9To10;
+        }
+
+        public static AgeGroup FromPlayerPrefsString(string ageGroupStr)
+        {
+            if (string.IsNullOrEmpty(ageGroupStr)) return AgeGroup.Age3To5;
+
+            switch (ageGroupStr.Trim())
+            {
+                case "6-8":
+                case "Age6To8":
+                    return AgeGroup.Age6To8;
+                case "9-10":
+                case "Age9To10":
+                    return AgeGroup.Age9To10;
+                default:
+                    return AgeGroup.Age3To5;
+            }
+        }
+
+        public static string ToPlayerPrefsString(AgeGroup ageGroup)
+        {
+            switch (ageGroup)
+            {
+                case AgeGroup.Age6To8:
+                    return "6-8";
+                case AgeGroup.Age9To10:
+                    return "9-10";
+                default:
+                    return "3-5";
+            }
+        }
+
+        public static AgeGroup GetActiveAgeGroup()
+        {
+            string storedGroup = PlayerPrefs.GetString("PlayerAgeGroup", "");
+            if (!string.IsNullOrEmpty(storedGroup))
+            {
+                return FromPlayerPrefsString(storedGroup);
+            }
+
+            return FromAge(PlayerPrefs.GetInt("PlayerAge", 5));
+        }
+
+        public static string GetUnlockedKey(AgeGroup ageGroup, int levelNumber)
+        {
+            return ageGroup == AgeGroup.Age3To5
+                ? $"Level_Unlocked_{levelNumber}"
+                : $"Level_Unlocked_{ageGroup}_{levelNumber}";
+        }
+
+        public static string GetStarsKey(AgeGroup ageGroup, int levelNumber)
+        {
+            return ageGroup == AgeGroup.Age3To5
+                ? $"Level_Stars_{levelNumber}"
+                : $"Level_Stars_{ageGroup}_{levelNumber}";
+        }
     }
 }

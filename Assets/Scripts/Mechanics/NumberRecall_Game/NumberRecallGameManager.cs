@@ -216,7 +216,7 @@ namespace KidGame.Mechanics.NumberRecall
 #if UNITY_EDITOR
                 if (targetPrefab == null)
                 {
-                    targetPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Levels/Levels Object/SharedLevels/1 - 20.prefab");
+                    targetPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Levels/Age3To5/Levels Object/SharedLevels/1 - 20.prefab");
                 }
 #endif
 

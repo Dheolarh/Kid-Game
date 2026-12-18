@@ -11,7 +11,7 @@ namespace KidGame.Editor
     {
         private PremadeSlotData _slotDataToImport;
         private string _assetName = "Premade_1_to_20_Data";
-        private string _saveFolderPath = "Assets/Levels/PremadeSlotData";
+        private string _saveFolderPath = "Assets/Levels/Age3To5/PremadeSlotData";
         private GameObject _templatePrefab;
         private int _rowCount = 2;
         private int _maxBoxesPerRow = 10;

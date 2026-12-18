@@ -7,83 +7,69 @@ namespace MPUIKIT.Editor
 {
 	public class EditorGUILayoutExtended : UnityEditor.Editor
 	{
-		// Unity renamed/removed the internals this editor used to reflect into (EditorGUI.DoFloatField and
-		// EditorGUI.s_RecycledEditor). The lookups now return null, so resolving them in a static initializer
-		// threw a TypeInitializationException that broke the whole MPImage inspector. Everything internal is
-		// therefore resolved lazily inside a try/catch and the field falls back to a plain EditorGUI.FloatField.
-		private static Type editorGUIType;
-		private static Type RecycledTextEditorType;
-		private static Type[] argumentTypes;
-		private static MethodInfo doFloatFieldMethod;
-		private static FieldInfo fieldInfo;
-		private static object recycledEditor;
-		private static GUIStyle style;
+		private static readonly Type editorGUIType = typeof(EditorGUI);
 
-		private static bool reflectionInitialized;
-		private static bool reflectionAvailable;
+		private static readonly Type RecycledTextEditorType =
+			Assembly.GetAssembly(editorGUIType).GetType("UnityEditor.EditorGUI+RecycledTextEditor");
 
-		private static void InitReflection()
+		private static readonly Type[] argumentTypes =
 		{
-			if (reflectionInitialized) return;
-			reflectionInitialized = true;
+			RecycledTextEditorType, typeof(Rect), typeof(Rect), typeof(int), typeof(float), typeof(string),
+			typeof(GUIStyle), typeof(bool)
+		};
+
+		private static readonly MethodInfo doFloatFieldMethod = FindDoFloatFieldMethod();
+
+		private static readonly FieldInfo fieldInfo =
+			editorGUIType.GetField("s_RecycledEditor", BindingFlags.NonPublic | BindingFlags.Static);
+
+		private static MethodInfo FindDoFloatFieldMethod()
+		{
+			if (RecycledTextEditorType == null)
+				return null;
 
 			try
 			{
-				editorGUIType = typeof(EditorGUI);
-
-				RecycledTextEditorType =
-					Assembly.GetAssembly(editorGUIType).GetType("UnityEditor.EditorGUI+RecycledTextEditor");
-				if (RecycledTextEditorType == null) return;
-
-				argumentTypes = new[]
-				{
-					RecycledTextEditorType, typeof(Rect), typeof(Rect), typeof(int), typeof(float),
-					typeof(string), typeof(GUIStyle), typeof(bool)
-				};
-
-				doFloatFieldMethod = editorGUIType.GetMethod("DoFloatField",
-					BindingFlags.NonPublic | BindingFlags.Static, null, argumentTypes, null);
-				if (doFloatFieldMethod == null) return;
-
-				fieldInfo = editorGUIType.GetField("s_RecycledEditor",
-					BindingFlags.NonPublic | BindingFlags.Static);
-				if (fieldInfo == null) return;
-
-				recycledEditor = fieldInfo.GetValue(null);
-				if (recycledEditor == null) return;
-
-				style = EditorStyles.numberField;
-				reflectionAvailable = true;
+				return editorGUIType.GetMethod("DoFloatField", BindingFlags.NonPublic | BindingFlags.Static,
+					null, argumentTypes, null);
 			}
-			catch
+			catch (ArgumentException)
 			{
-				reflectionAvailable = false;
+				return null;
 			}
 		}
 
 		public static float FloatFieldExtended(Rect _position, float _value, Rect _dragHotZone)
 		{
-			InitReflection();
+			// Unity's internal text-field API changes between editor versions. Keep
+			// the enhanced drag field where that API is available, and fall back to
+			// the supported public control when Unity removes or renames it.
+			if (fieldInfo == null || doFloatFieldMethod == null)
+				return EditorGUI.FloatField(_position, _value);
 
-			if (reflectionAvailable)
+			object recycledEditor;
+			try
 			{
-				try
-				{
-					int controlId = GUIUtility.GetControlID("EditorTextField".GetHashCode(), FocusType.Keyboard,
-						_position);
-					object[] parameters =
-						{recycledEditor, _position, _dragHotZone, controlId, _value, "g7", style, true};
-					return (float) doFloatFieldMethod.Invoke(null, parameters);
-				}
-				catch
-				{
-					reflectionAvailable = false;
-				}
+				recycledEditor = fieldInfo.GetValue(null);
+			}
+			catch (Exception)
+			{
+				return EditorGUI.FloatField(_position, _value);
 			}
 
-			// Unity 6 fallback: a regular float field. Loses the drag-on-label nicety but keeps
-			// the inspector functional.
-			return EditorGUI.FloatField(_position, _value);
+			if (recycledEditor == null)
+				return EditorGUI.FloatField(_position, _value);
+
+			int controlId = GUIUtility.GetControlID("EditorTextField".GetHashCode(), FocusType.Keyboard, _position);
+			object[] parameters = {recycledEditor, _position, _dragHotZone, controlId, _value, "g7", EditorStyles.numberField, true};
+			try
+			{
+				return (float) doFloatFieldMethod.Invoke(null, parameters);
+			}
+			catch (TargetInvocationException)
+			{
+				return EditorGUI.FloatField(_position, _value);
+			}
 		}
 
 //	public static float FloatField(GUIContent _content, float _value, float _inputBoxWidth, params GUILayoutOption[] _options)

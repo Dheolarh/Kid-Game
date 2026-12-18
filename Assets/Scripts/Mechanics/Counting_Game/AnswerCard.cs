@@ -317,31 +317,21 @@ namespace KidGame.Mechanics.Counting
                 ? _cachedCanvas.worldCamera : null;
             Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(cam, transform.position);
 
-            // If user's finger release position is still inside the tray grid container, it's not a drop on the board
-            if (eventData != null && _homeParent != null)
-            {
-                var homeRt = _homeParent as RectTransform;
-                if (homeRt != null && RectTransformUtility.RectangleContainsScreenPoint(homeRt, eventData.position, cam))
-                {
-                    return null;
-                }
-                var parentRt = _homeParent.parent as RectTransform;
-                if (parentRt != null && (parentRt.name.ToLower().Contains("tray") || parentRt.name.ToLower().Contains("answer") || parentRt.name.ToLower().Contains("scroll")))
-                {
-                    if (RectTransformUtility.RectangleContainsScreenPoint(parentRt, eventData.position, cam))
-                    {
-                        return null;
-                    }
-                }
-            }
-
-            // If card center is inside the home tray/grid area, treat it as returning home
+            // If the card's visual center is still inside the tray grid container, treat it as returning home
             if (_homeParent != null)
             {
                 var homeRt = _homeParent as RectTransform;
                 if (homeRt != null && RectTransformUtility.RectangleContainsScreenPoint(homeRt, screenPos, cam))
                 {
                     return null;
+                }
+                var parentRt = _homeParent.parent as RectTransform;
+                if (parentRt != null && (parentRt.name.ToLower().Contains("tray") || parentRt.name.ToLower().Contains("answer") || parentRt.name.ToLower().Contains("scroll")))
+                {
+                    if (RectTransformUtility.RectangleContainsScreenPoint(parentRt, screenPos, cam))
+                    {
+                        return null;
+                    }
                 }
             }
 

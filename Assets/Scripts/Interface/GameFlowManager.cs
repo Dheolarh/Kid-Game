@@ -10,6 +10,7 @@ using KidGame.Mechanics.Comparison;
 using KidGame.Mechanics.Matching;
 using KidGame.Mechanics.NumberRecall;
 using KidGame.Mechanics.Tracing;
+using KidGame.Mechanics.HowMany;
 
 namespace KidGame.Interface
 {
@@ -21,7 +22,10 @@ namespace KidGame.Interface
 
         [Header("Fallback Settings (For Editor Testing)")]
         [SerializeField] private LevelDatabase levelDatabase;
+        [SerializeField] private LevelDatabase age6To8Database;
+        [SerializeField] private LevelDatabase age9To10Database;
         [SerializeField] private ThemeDatabase themeDatabase;
+        [SerializeField] private AgeGroup testAgeGroup = AgeGroup.Age3To5;
         [SerializeField] private int testLevelIndex;
 
         [Header("Game Mode Prefabs — Portrait")]
@@ -31,6 +35,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject matchingPortraitGo;
         [SerializeField] private GameObject recallPortraitGo;
         [SerializeField] private GameObject tracingPortraitGo;
+        [SerializeField] private GameObject howManyPortraitGo;
 
         [Header("Game Mode Prefabs — Landscape")]
         [SerializeField] private GameObject countingLandscapeGo;
@@ -39,6 +44,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject matchingLandscapeGo;
         [SerializeField] private GameObject recallLandscapeGo;
         [SerializeField] private GameObject tracingLandscapeGo;
+        [SerializeField] private GameObject howManyLandscapeGo;
 
         [Header("UI Visual Styling References")]
         [SerializeField] private Image gameBackgroundImg;
@@ -234,10 +240,14 @@ namespace KidGame.Interface
             }
             #endif
 
-            // If playing directly in the editor, load a fallback test level from database
-            if (ActiveLevel == null && levelDatabase != null && levelDatabase.allLevels.Count > testLevelIndex)
+            // If playing directly in the editor, load a fallback test level from the selected testAgeGroup database
+            if (ActiveLevel == null)
             {
-                ActiveLevel = levelDatabase.allLevels[testLevelIndex];
+                LevelDatabase testDb = GetDatabaseForAgeGroup(testAgeGroup);
+                if (testDb != null && testLevelIndex >= 0 && testLevelIndex < testDb.allLevels.Count)
+                {
+                    ActiveLevel = testDb.allLevels[testLevelIndex];
+                }
             }
 
             if (ActiveLevel == null)
@@ -245,6 +255,10 @@ namespace KidGame.Interface
                 Debug.LogWarning("[GameFlowManager] No active LevelData found. Please load from Level Select screen.");
                 return;
             }
+
+            // Apply theme color & background immediately before the curtain opens
+            // so the player never sees un-themed default UI during the transition.
+            ApplyVisualTheme();
 
             StartCoroutine(InitializeLevelAfterTransition());
         }
@@ -402,6 +416,9 @@ namespace KidGame.Interface
                 {
                     case GameType.Counting:
                         _totalCorrectRequired += page.countingSlotCount;
+                        break;
+                    case GameType.HowMany:
+                        _totalCorrectRequired += page.howManySlotCount;
                         break;
                     case GameType.Addition:
                         _totalCorrectRequired += page.additionSlotCount;
@@ -816,6 +833,7 @@ namespace KidGame.Interface
                 case GameType.Matching:   return portrait ? matchingPortraitGo   : matchingLandscapeGo;
                 case GameType.Recall:     return portrait ? recallPortraitGo     : recallLandscapeGo;
                 case GameType.Tracing:    return portrait ? tracingPortraitGo    : tracingLandscapeGo;
+                case GameType.HowMany:    return portrait ? howManyPortraitGo    : (howManyLandscapeGo != null ? howManyLandscapeGo : howManyPortraitGo);
                 case GameType.Map:        return page != null ? page.customGamePrefab : null;
                 default:                  return page != null ? page.customGamePrefab : null;
             }
@@ -916,6 +934,15 @@ namespace KidGame.Interface
                     // Set answer grid visibility based on spell mode
                     float alphaVal = page.tracingSpellModeActive ? 1f : 0f;
                     SetAnswerGridOpacity(tracing?.AnswerGrid, alphaVal);
+                    break;
+
+                case GameType.HowMany:
+                    var howMany = _activeGameModeInstance?.GetComponent<HowManyGameManager>();
+                    if (howMany != null)
+                    {
+                        howMany.Configure(page.howManySlotCount, page.howManyMinCount, page.howManyMaxCount, page.howManyDistractorCount, page.howManyActiveThemeName);
+                        SetupNextButton(howMany.NextButton);
+                    }
                     break;
 
                 case GameType.Map:
@@ -1079,6 +1106,14 @@ namespace KidGame.Interface
                 }
             },
             {
+                GameType.HowMany, new string[]
+                {
+                    "Count each picture in the box, {playername}!",
+                    "Wait, {playername}! How many of each item do you see?",
+                    "Let's count them all and drop the numbers, {playername}!"
+                }
+            },
+            {
                 GameType.Addition, new string[]
                 {
                     "Let's solve this math problem first, {playername}!",
@@ -1169,6 +1204,8 @@ namespace KidGame.Interface
             {
                 case GameType.Counting:
                     return "Scroll up {playername}! There are more objects below waiting for you to count!";
+                case GameType.HowMany:
+                    return "Scroll up {playername}! There are more items below waiting for you to count!";
                 case GameType.Addition:
                     return "Scroll up {playername}! You have more addition problems below to solve!";
                 case GameType.Comparison:
@@ -1237,7 +1274,7 @@ namespace KidGame.Interface
 
         private void OnNextClicked()
         {
-            if (ActiveLevel == null || _currentPageIndex >= ActiveLevel.pages.Count) return;
+            if (_isTransitioningPage || ActiveLevel == null || _currentPageIndex >= ActiveLevel.pages.Count) return;
 
             // If completion dialogue is already active, make Next button act as skip/dismiss
             if (_isCompletionDialogueActive)
@@ -1359,22 +1396,24 @@ namespace KidGame.Interface
                 mascotAnimator.SetTrigger(mascotVictoryTrigger);
             }
 
-            // Save performance to PlayerPrefs
+            // Save performance to PlayerPrefs (scoped by target age group)
             if (ActiveLevel != null)
             {
-                int currentHighStars = PlayerPrefs.GetInt($"Level_Stars_{ActiveLevel.levelNumber}", 0);
+                string starsKey = AgeGroupUtility.GetStarsKey(ActiveLevel.targetAgeGroup, ActiveLevel.levelNumber);
+                int currentHighStars = PlayerPrefs.GetInt(starsKey, 0);
                 if (starsEarned > currentHighStars)
                 {
-                    PlayerPrefs.SetInt($"Level_Stars_{ActiveLevel.levelNumber}", starsEarned);
+                    PlayerPrefs.SetInt(starsKey, starsEarned);
 
                     // The profile screen caches its star total; this is the only place stars are
                     // written, so invalidate here to keep the displayed count current.
                     ProfileMenuController.InvalidateStarCache();
                 }
 
-                // Unlock the next level in standard sequential order
+                // Unlock the next level in standard sequential order within this age group
                 int nextLevelNumber = ActiveLevel.levelNumber + 1;
-                PlayerPrefs.SetInt($"Level_Unlocked_{nextLevelNumber}", 1);
+                string nextUnlockedKey = AgeGroupUtility.GetUnlockedKey(ActiveLevel.targetAgeGroup, nextLevelNumber);
+                PlayerPrefs.SetInt(nextUnlockedKey, 1);
                 PlayerPrefs.Save();
             }
 
@@ -1657,11 +1696,43 @@ namespace KidGame.Interface
             return pool[Random.Range(0, pool.Length)];
         }
 
+        private LevelDatabase GetDatabaseForAgeGroup(AgeGroup ageGroup)
+        {
+            LevelDatabase db = null;
+            switch (ageGroup)
+            {
+                case AgeGroup.Age6To8:
+                    db = age6To8Database;
+                    break;
+                case AgeGroup.Age9To10:
+                    db = age9To10Database;
+                    break;
+                default:
+                    db = levelDatabase;
+                    break;
+            }
+
+            #if UNITY_EDITOR
+            if (db == null)
+            {
+                db = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDatabase>($"Assets/Levels/{ageGroup}/LevelDatabase.asset");
+            }
+            #endif
+
+            return db != null ? db : levelDatabase;
+        }
+
         private LevelData GetNextLevel()
         {
-            if (ActiveLevel == null || levelDatabase == null) return null;
+            if (ActiveLevel == null) return null;
+            LevelDatabase db = GetDatabaseForAgeGroup(ActiveLevel.targetAgeGroup);
+            if (db == null) return null;
+
             int nextNumber = ActiveLevel.levelNumber + 1;
-            return levelDatabase.allLevels.Find(l => l != null && l.levelNumber == nextNumber);
+            return db.allLevels.Find(l =>
+                l != null &&
+                l.targetAgeGroup == ActiveLevel.targetAgeGroup &&
+                l.levelNumber == nextNumber);
         }
 
         private void OnEndHomeClicked()
@@ -1900,6 +1971,10 @@ namespace KidGame.Interface
 
                 case GameType.Map:
                     return CheckCustomGameRoundCompleted(_activeGameModeInstance);
+
+                case GameType.HowMany:
+                    var howMany = _activeGameModeInstance.GetComponent<HowManyGameManager>();
+                    return howMany != null && howMany.IsRoundCompleted();
             }
 
             if (page.customGamePrefab != null)

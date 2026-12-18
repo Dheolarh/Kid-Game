@@ -18,6 +18,7 @@ namespace KidGame.Interface
 
         /// <summary>Cached total stars. -1 means "not computed yet". See InvalidateStarCache().</summary>
         private static int _cachedTotalStars = -1;
+        private static AgeGroup _cachedAgeGroup = AgeGroup.Age3To5;
 
         [Header("Menu References")]
         [Tooltip("The main container GameObject of the profile menu popup (e.g. Canvas or Overlay Panel).")]
@@ -351,23 +352,26 @@ namespace KidGame.Interface
         }
         private int GetTotalStarsCount()
         {
+            AgeGroup activeGroup = AgeGroupUtility.GetActiveAgeGroup();
+
             // Cached: the loop below makes one native PlayerPrefs call per level, which is slow to
             // repeat on every profile refresh. The cache is invalidated by InvalidateStarCache()
-            // whenever stars are written (see GameFlowManager level completion).
-            if (_cachedTotalStars >= 0) return _cachedTotalStars;
+            // whenever stars are written (see GameFlowManager level completion) or when age group changes.
+            if (_cachedTotalStars >= 0 && _cachedAgeGroup == activeGroup) return _cachedTotalStars;
 
             int total = 0;
             for (int i = 1; i <= 500; i++)
             {
-                total += PlayerPrefs.GetInt($"Level_Stars_{i}", 0);
+                total += PlayerPrefs.GetInt(AgeGroupUtility.GetStarsKey(activeGroup, i), 0);
             }
 
-            if (total == 0 && PlayerPrefs.HasKey("TotalStars"))
+            if (total == 0 && activeGroup == AgeGroup.Age3To5 && PlayerPrefs.HasKey("TotalStars"))
             {
                 total = PlayerPrefs.GetInt("TotalStars");
             }
 
             _cachedTotalStars = total;
+            _cachedAgeGroup = activeGroup;
             return total;
         }
 

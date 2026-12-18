@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using MPUIKIT;
 
 namespace KidGame.Interface
 {
@@ -9,13 +10,16 @@ namespace KidGame.Interface
     /// </summary>
     public class ThemeColorBinder : MonoBehaviour
     {
-        [Tooltip("GameObjects whose Outline components (including children) should be tinted with the active theme color.")]
+        [Tooltip("GameObjects whose Outline components or outlined MPImage components (including children) should be tinted with the active theme color.")]
         [SerializeField] private GameObject[] outlineHolders;
 
         [Tooltip("Specific Outline components to tint with the active theme color.")]
         [SerializeField] private Outline[] specificOutlines;
 
-        [Tooltip("Image components to tint with the active theme color.")]
+        [Tooltip("Specific MPImage components whose OutlineColor should be tinted with the active theme color.")]
+        [SerializeField] private MPImage[] mpImageOutlines;
+
+        [Tooltip("Image (or MPImage) components whose fill color should be tinted with the active theme color.")]
         [SerializeField] private Image[] images;
 
         private void OnEnable()
@@ -52,6 +56,15 @@ namespace KidGame.Interface
                                 outline.effectColor = themeColor;
                             }
                         }
+
+                        var foundMpImages = holder.GetComponentsInChildren<MPImage>(true);
+                        foreach (var mpImg in foundMpImages)
+                        {
+                            if (mpImg != null && mpImg.OutlineWidth > 0f)
+                            {
+                                mpImg.OutlineColor = themeColor;
+                            }
+                        }
                     }
                 }
             }
@@ -64,6 +77,18 @@ namespace KidGame.Interface
                     if (outline != null)
                     {
                         outline.effectColor = themeColor;
+                    }
+                }
+            }
+
+            // 2b. Tint specific MPImage outlines
+            if (mpImageOutlines != null)
+            {
+                foreach (var mpImg in mpImageOutlines)
+                {
+                    if (mpImg != null)
+                    {
+                        mpImg.OutlineColor = themeColor;
                     }
                 }
             }

@@ -8,6 +8,7 @@ namespace KidGame.Editor
 {
     public class LevelCreatorWindow : EditorWindow
     {
+        private AgeGroup _targetAgeGroup = AgeGroup.Age3To5;
         private int _levelNumber = 1;
         private string _levelName = "New Level";
         private string _levelSubtitle = "";
@@ -53,11 +54,11 @@ namespace KidGame.Editor
             // Database status banner
             if (_cachedDatabase != null)
             {
-                EditorGUILayout.HelpBox($"Level Database Loaded: '{_cachedDatabase.name}' (Contains {_cachedDatabase.allLevels.Count} levels)", MessageType.Info);
+                EditorGUILayout.HelpBox($"Level Database Loaded ({_targetAgeGroup}): '{GetDatabaseAssetPath(_targetAgeGroup)}' (Contains {_cachedDatabase.allLevels.Count} levels)", MessageType.Info);
             }
             else
             {
-                EditorGUILayout.HelpBox("Warning: LevelDatabase asset not found! Generate will create one in 'Assets/Levels'.", MessageType.Warning);
+                EditorGUILayout.HelpBox($"No LevelDatabase found for {_targetAgeGroup}. Generate will create one at '{GetDatabaseAssetPath(_targetAgeGroup)}'.", MessageType.Warning);
             }
 
             // Level detection status
@@ -85,10 +86,12 @@ namespace KidGame.Editor
             // 1. Level Meta Data
             GUILayout.Label("Level Config", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
+            _targetAgeGroup = (AgeGroup)EditorGUILayout.EnumPopup("Target Age Group", _targetAgeGroup);
             _levelNumber = EditorGUILayout.IntField("Level Number", _levelNumber);
             if (EditorGUI.EndChangeCheck())
             {
                 if (_levelNumber < 1) _levelNumber = 1;
+                FindOrCreateDatabase();
                 CheckLevelStatus();
             }
 
@@ -403,6 +406,14 @@ namespace KidGame.Editor
                             page.recallColorizeTextInsteadOfBox = EditorGUILayout.Toggle("Colorize Text Instead Of Box", page.recallColorizeTextInsteadOfBox);
                             page.recallScaleDownCardOnDrag = EditorGUILayout.Toggle("Scale Down Card On Drag (0.5x)", page.recallScaleDownCardOnDrag);
                             break;
+
+                        case GameType.HowMany:
+                            page.howManySlotCount = EditorGUILayout.IntSlider("Target Object Types", page.howManySlotCount, 1, 8);
+                            page.howManyMinCount = EditorGUILayout.IntField("Min Count Per Type", page.howManyMinCount);
+                            page.howManyMaxCount = EditorGUILayout.IntField("Max Count Per Type", page.howManyMaxCount);
+                            page.howManyDistractorCount = EditorGUILayout.IntSlider("Distractor Types", page.howManyDistractorCount, 0, 5);
+                            page.howManyActiveThemeName = EditorGUILayout.TextField("Theme Name (Optional)", page.howManyActiveThemeName);
+                            break;
                     }
                 }
 
@@ -455,25 +466,25 @@ namespace KidGame.Editor
                 FindOrCreateDatabase();
             }
 
-            LevelData existing = FindLevelInDatabase(_levelNumber);
+            LevelData existing = FindLevelInDatabase(_levelNumber, _targetAgeGroup);
             if (existing != null)
             {
-                _statusText = $"Level {_levelNumber} already exists in database ('{existing.levelName}'). Loading details will overwrite window fields.";
+                _statusText = $"Level {_levelNumber} ({_targetAgeGroup}) already exists in database ('{existing.levelName}'). Loading details will overwrite window fields.";
                 _statusType = MessageType.Warning;
             }
             else
             {
-                _statusText = $"Level {_levelNumber} is a new level and does not exist in the database.";
+                _statusText = $"Level {_levelNumber} ({_targetAgeGroup}) is a new level and does not exist in the database.";
                 _statusType = MessageType.Info;
             }
         }
 
-        private LevelData FindLevelInDatabase(int number)
+        private LevelData FindLevelInDatabase(int number, AgeGroup ageGroup)
         {
             if (_cachedDatabase == null) return null;
             foreach (var lvl in _cachedDatabase.allLevels)
             {
-                if (lvl != null && lvl.levelNumber == number)
+                if (lvl != null && lvl.targetAgeGroup == ageGroup && lvl.levelNumber == number)
                 {
                     return lvl;
                 }
@@ -481,14 +492,24 @@ namespace KidGame.Editor
             return null;
         }
 
+        private static string GetLevelFolderPath(AgeGroup ageGroup)
+        {
+            return $"Assets/Levels/{ageGroup}";
+        }
+
+        private static string GetLevelAssetPath(int number, AgeGroup ageGroup)
+        {
+            return $"{GetLevelFolderPath(ageGroup)}/Level_{number}.asset";
+        }
+
+        private static string GetDatabaseAssetPath(AgeGroup ageGroup)
+        {
+            return $"{GetLevelFolderPath(ageGroup)}/LevelDatabase.asset";
+        }
+
         private void FindOrCreateDatabase()
         {
-            string[] guids = AssetDatabase.FindAssets("t:LevelDatabase");
-            if (guids.Length > 0)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-                _cachedDatabase = AssetDatabase.LoadAssetAtPath<LevelDatabase>(path);
-            }
+            _cachedDatabase = AssetDatabase.LoadAssetAtPath<LevelDatabase>(GetDatabaseAssetPath(_targetAgeGroup));
         }
 
         private void FindOrCreateThemeDatabase()
@@ -516,20 +537,22 @@ namespace KidGame.Editor
 
         private void LoadExistingLevel()
         {
-            LevelData existing = FindLevelInDatabase(_levelNumber);
+            LevelData existing = FindLevelInDatabase(_levelNumber, _targetAgeGroup);
             if (existing != null)
             {
                 LoadLevelDetailsInternal(existing);
-                ShowNotification(new GUIContent($"Loaded Level {_levelNumber} details!"));
+                ShowNotification(new GUIContent($"Loaded {_targetAgeGroup} Level {_levelNumber} details!"));
             }
             else
             {
-                ShowNotification(new GUIContent($"Level {_levelNumber} not found to load."));
+                ShowNotification(new GUIContent($"{_targetAgeGroup} Level {_levelNumber} not found to load."));
             }
         }
 
         private void LoadLevelDetailsInternal(LevelData source)
         {
+            _targetAgeGroup = source.targetAgeGroup;
+            FindOrCreateDatabase();
             _levelNumber = source.levelNumber;
             _levelName = source.levelName;
             _levelSubtitle = source.levelSubtitle;
@@ -600,6 +623,11 @@ namespace KidGame.Editor
                     tracingCustomSpawnCount = page.tracingCustomSpawnCount,
                     tracingValuesToTrace = page.tracingValuesToTrace != null ? new List<string>(page.tracingValuesToTrace) : new List<string>(),
                     customGamePrefab = page.customGamePrefab,
+                    howManySlotCount = page.howManySlotCount,
+                    howManyMinCount = page.howManyMinCount,
+                    howManyMaxCount = page.howManyMaxCount,
+                    howManyDistractorCount = page.howManyDistractorCount,
+                    howManyActiveThemeName = page.howManyActiveThemeName,
                     countingPremadeSlotPrefab = page.countingPremadeSlotPrefab,
                     countingPremadeSlotData = page.countingPremadeSlotData,
                     recallPremadeSlotPrefab = page.recallPremadeSlotPrefab,
@@ -635,7 +663,13 @@ namespace KidGame.Editor
                 AssetDatabase.CreateFolder("Assets", "Levels");
             }
 
-            string assetPath = $"Assets/Levels/Level_{_levelNumber}.asset";
+            string folderPath = GetLevelFolderPath(_targetAgeGroup);
+            if (!AssetDatabase.IsValidFolder(folderPath))
+            {
+                AssetDatabase.CreateFolder("Assets/Levels", _targetAgeGroup.ToString());
+            }
+
+            string assetPath = GetLevelAssetPath(_levelNumber, _targetAgeGroup);
             LevelData asset = AssetDatabase.LoadAssetAtPath<LevelData>(assetPath);
 
             bool isNew = (asset == null);
@@ -666,6 +700,7 @@ namespace KidGame.Editor
             }
 
             // Populate fields
+            asset.targetAgeGroup = _targetAgeGroup;
             asset.levelNumber = _levelNumber;
             asset.levelName = _levelName;
             asset.levelSubtitle = _levelSubtitle;
@@ -694,9 +729,9 @@ namespace KidGame.Editor
 
             if (_cachedDatabase == null)
             {
-                // Create a database if none exists
+                // Create a database for this age group if none exists
                 _cachedDatabase = CreateInstance<LevelDatabase>();
-                AssetDatabase.CreateAsset(_cachedDatabase, "Assets/Levels/LevelDatabase.asset");
+                AssetDatabase.CreateAsset(_cachedDatabase, GetDatabaseAssetPath(_targetAgeGroup));
                 AssetDatabase.SaveAssets();
             }
 
@@ -712,8 +747,12 @@ namespace KidGame.Editor
                 // a.levelNumber, which throws on a blank entry.
                 _cachedDatabase.allLevels.RemoveAll(l => l == null);
 
-                // Keep the database sorted by level number
-                _cachedDatabase.allLevels.Sort((a, b) => a.levelNumber.CompareTo(b.levelNumber));
+                // Keep the database sorted by age group, then level number
+                _cachedDatabase.allLevels.Sort((a, b) =>
+                {
+                    int groupCmp = a.targetAgeGroup.CompareTo(b.targetAgeGroup);
+                    return groupCmp != 0 ? groupCmp : a.levelNumber.CompareTo(b.levelNumber);
+                });
                 EditorUtility.SetDirty(_cachedDatabase);
                 AssetDatabase.SaveAssets();
             }

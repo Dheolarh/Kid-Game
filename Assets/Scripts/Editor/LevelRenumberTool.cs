@@ -25,7 +25,7 @@ namespace KidGame.Editor
     /// </summary>
     public class LevelRenumberTool : EditorWindow
     {
-        private const string LevelsFolder = "Assets/Levels";
+        private const string LevelsFolder = "Assets/Levels/Age3To5";
 
         private const int FirstLevel = 1;
         private const int LastLevel = 185;

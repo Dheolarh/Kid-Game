@@ -156,6 +156,7 @@ Shader "MPUI/Procedural Image"
             fixed4 _Color;
             fixed4 _TextureSize;
             fixed4 _TextureSampleAdd;
+            int _UIVertexColorAlwaysGammaSpace;
             float4 _ClipRect;
             half _PixelWorldScale;
             half _StrokeWidth;
@@ -565,6 +566,10 @@ Shader "MPUI/Procedural Image"
                 #ifdef UNITY_HALF_TEXEL_OFFSET
                     OUT.vertex.xy += (_ScreenParams.zw - 1.0) * float2(-1.0, 1.0);
                 #endif
+                if (_UIVertexColorAlwaysGammaSpace && !IsGammaSpace())
+                {
+                    v.color.rgb = GammaToLinearSpace(v.color.rgb);
+                }
                 OUT.color = v.color * _Color;
 
 
