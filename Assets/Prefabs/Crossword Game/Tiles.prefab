@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8711942393761595370}
   - component: {fileID: 604301673016569179}
   - component: {fileID: 5434481750609378034}
+  - component: {fileID: 4693506685052805568}
   m_Layer: 0
   m_Name: Tiles
   m_TagString: Untagged
@@ -167,12 +168,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LeTai.TrueShadow::LeTai.TrueShadow.TrueShadow
   algorithm: 0
-  size: 32
+  size: 5
   spread: 0
   useGlobalAngle: 0
   offsetAngle: 90
-  offsetDistance: 12
-  offset: {x: 0.00000071525574, y: -11.999999}
+  offsetDistance: 5
+  offset: {x: 0.00000029802325, y: -5}
   color: {r: 0, g: 0, b: 0, a: 0.6}
   inset: 0
   blendMode: 0
@@ -202,6 +203,21 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 8711942393761595370}
+  texts: []
+--- !u!114 &4693506685052805568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 859977505174708764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7720498d379fa834a8f7623ad8146700, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KidGame.Mechanics.Crossword.CrosswordTile
+  backgroundImage: {fileID: 8711942393761595370}
+  letterText: {fileID: 8443714869467859411}
 --- !u!1 &4839529064282810373
 GameObject:
   m_ObjectHideFlags: 0

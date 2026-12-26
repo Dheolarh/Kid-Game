@@ -6,12 +6,13 @@ namespace KidGame.EditorTools
 {
     public class LevelGeneratorWindow : EditorWindow
     {
-        private string _baseLevelName = "Level ";
-        private string _baseSceneName = "LevelScene_";
+        private AgeGroup _targetAgeGroup = AgeGroup.Age6To8;
+        private string _baseLevelName = "LESSON ";
+        private string _baseSceneName = "Game";
         private int _startNumber = 1;
         private int _count = 18;
         private bool _isUnlockedByDefault = false;
-        private string _saveFolder = "Assets/LevelsData";
+        private string _saveFolder = "Assets/Levels/Age6To8";
         private LevelDatabase _targetDatabase;
 
         private Vector2 _scrollPosition;
@@ -35,6 +36,13 @@ namespace KidGame.EditorTools
             EditorGUILayout.BeginVertical("box");
             GUILayout.Label("Level Data Settings", EditorStyles.boldLabel);
             EditorGUILayout.Space(5);
+
+            EditorGUI.BeginChangeCheck();
+            _targetAgeGroup = (AgeGroup)EditorGUILayout.EnumPopup("Target Age Group", _targetAgeGroup);
+            if (EditorGUI.EndChangeCheck())
+            {
+                _saveFolder = $"Assets/Levels/{_targetAgeGroup}";
+            }
 
             _baseLevelName = EditorGUILayout.TextField("Base Level Name", _baseLevelName);
             _baseSceneName = EditorGUILayout.TextField("Base Scene Name", _baseSceneName);
@@ -107,6 +115,8 @@ namespace KidGame.EditorTools
 
                 // Create individual LevelData asset
                 LevelData data = CreateInstance<LevelData>();
+                data.targetAgeGroup = _targetAgeGroup;
+                data.levelNumber = currentNum;
                 data.levelName = levelName;
                 data.sceneToLoad = sceneToLoad;
                 data.isUnlockedByDefault = _isUnlockedByDefault;

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using MPUIKIT;
 
 namespace KidGame.Interface
@@ -21,6 +22,9 @@ namespace KidGame.Interface
 
         [Tooltip("Image (or MPImage) components whose fill color should be tinted with the active theme color.")]
         [SerializeField] private Image[] images;
+
+        [Tooltip("TextMeshPro text components whose color should be tinted with the active theme color.")]
+        [SerializeField] private TMP_Text[] texts;
 
         private void OnEnable()
         {
@@ -101,6 +105,18 @@ namespace KidGame.Interface
                     if (img != null)
                     {
                         img.color = themeColor;
+                    }
+                }
+            }
+
+            // 4. Tint texts
+            if (texts != null)
+            {
+                foreach (var txt in texts)
+                {
+                    if (txt != null)
+                    {
+                        txt.color = themeColor;
                     }
                 }
             }

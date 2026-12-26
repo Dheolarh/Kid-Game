@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using TMPro;
 using DG.Tweening;
+using MPUIKIT;
+using KidGame.Interface;
 
 namespace KidGame.Mechanics.Sequence
 {
@@ -10,6 +13,7 @@ namespace KidGame.Mechanics.Sequence
     public class SequenceAnswerCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Image circleImage;
+        [SerializeField] private TMP_Text labelText;
         [SerializeField] private float dragOffsetY = 40f;
         [SerializeField] private float dragScaleMultiplier = 1.08f;
         [SerializeField] private float returnDuration = 0.18f;
@@ -22,18 +26,20 @@ namespace KidGame.Mechanics.Sequence
         private Vector3 _initialLocalScale;
         private ScrollRect _activeScrollRect;
         private bool _isScrolling;
+        private bool _isAccepted;
+
+        private int _remainingUses = 1;
 
         public int ColorIndex { get; private set; }
         public Color CardColor { get; private set; }
+        public int NumberValue { get; private set; }
+        public bool IsNumberMode { get; private set; }
+        public TMP_Text LabelText => labelText;
 
         private void Awake()
         {
             _canvasGroup = GetComponent<CanvasGroup>();
-            if (circleImage == null)
-            {
-                circleImage = GetComponent<Image>();
-                if (circleImage == null) circleImage = GetComponentInChildren<Image>(true);
-            }
+            CacheReferences();
         }
 
         private void OnDestroy()
@@ -41,15 +47,36 @@ namespace KidGame.Mechanics.Sequence
             DOTween.Kill(transform);
         }
 
-        public void Setup(int colorIndex, Color color)
+        private void CacheReferences()
         {
-            ColorIndex = colorIndex;
-            CardColor = color;
-
             if (circleImage == null)
             {
                 circleImage = GetComponent<Image>();
                 if (circleImage == null) circleImage = GetComponentInChildren<Image>(true);
+            }
+
+            if (labelText == null)
+            {
+                labelText = GetComponentInChildren<TMP_Text>(true);
+            }
+        }
+
+        public void Setup(int colorIndex, Color color, int remainingUses = 1)
+        {
+            CacheReferences();
+            IsNumberMode = false;
+            _isAccepted = false;
+            ColorIndex = colorIndex;
+            CardColor = color;
+            _remainingUses = Mathf.Max(1, remainingUses);
+
+            // In Color Mode, prevent ColorRandomizer from overwriting the exact sequence color
+            var randomizer = GetComponent<ColorRandomizer>();
+            if (randomizer != null) randomizer.enabled = false;
+
+            if (circleImage is MPImage mpImg)
+            {
+                mpImg.StrokeWidth = 0f;
             }
 
             if (circleImage != null)
@@ -57,10 +84,49 @@ namespace KidGame.Mechanics.Sequence
                 circleImage.color = color;
                 circleImage.raycastTarget = true;
             }
+
+            if (labelText != null)
+            {
+                labelText.gameObject.SetActive(false);
+            }
+        }
+
+        public void SetupNumber(int numberValue)
+        {
+            CacheReferences();
+            IsNumberMode = true;
+            _isAccepted = false;
+            NumberValue = numberValue;
+
+            if (circleImage is MPImage mpImg)
+            {
+                mpImg.StrokeWidth = 5f;
+            }
+
+            if (circleImage != null)
+            {
+                circleImage.raycastTarget = true;
+            }
+
+            if (labelText != null)
+            {
+                labelText.gameObject.SetActive(true);
+                labelText.text = numberValue.ToString();
+            }
+
+            // Let ColorRandomizer pick a random color if attached
+            var randomizer = GetComponent<ColorRandomizer>();
+            if (randomizer != null)
+            {
+                randomizer.enabled = true;
+                randomizer.ApplyRandomColor();
+                CardColor = randomizer.CurrentColor;
+            }
         }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
+            if (_isAccepted) return;
             DOTween.Kill(transform);
 
             if (Mathf.Abs(eventData.delta.x) > Mathf.Abs(eventData.delta.y) * 1.2f)
@@ -94,6 +160,8 @@ namespace KidGame.Mechanics.Sequence
 
         public void OnDrag(PointerEventData eventData)
         {
+            if (_isAccepted) return;
+
             if (_isScrolling && _activeScrollRect != null)
             {
                 _activeScrollRect.OnDrag(eventData);
@@ -118,6 +186,8 @@ namespace KidGame.Mechanics.Sequence
 
         public void OnEndDrag(PointerEventData eventData)
         {
+            if (_isAccepted) return;
+
             if (_isScrolling && _activeScrollRect != null)
             {
                 _activeScrollRect.OnEndDrag(eventData);
@@ -126,17 +196,30 @@ namespace KidGame.Mechanics.Sequence
                 return;
             }
 
+            bool accepted = false;
             float dragDistance = Vector2.Distance(eventData.position, eventData.pressPosition);
             if (dragDistance >= 40f)
             {
                 var zone = FindDropZoneAtCardCenter();
                 if (zone != null)
                 {
-                    zone.TryAccept(this);
+                    accepted = zone.TryAccept(this);
                 }
             }
 
             _canvasGroup.blocksRaycasts = true;
+
+            if (accepted)
+            {
+                _remainingUses--;
+                if (IsNumberMode || _remainingUses <= 0)
+                {
+                    _isAccepted = true;
+                    gameObject.SetActive(false);
+                    return;
+                }
+            }
+
             ReturnHome();
         }
 
@@ -152,7 +235,6 @@ namespace KidGame.Mechanics.Sequence
 
             Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(cam, transform.position);
 
-            // Exclude if card center is still inside the tray container
             if (_homeParent != null)
             {
                 var homeRt = _homeParent as RectTransform;
@@ -162,7 +244,6 @@ namespace KidGame.Mechanics.Sequence
                 }
             }
 
-            // 1. UI Raycast at card's visual center
             var fakeEvent = new PointerEventData(EventSystem.current) { position = screenPos };
             var results = new List<RaycastResult>();
             EventSystem.current.RaycastAll(fakeEvent, results);
@@ -177,7 +258,6 @@ namespace KidGame.Mechanics.Sequence
                 }
             }
 
-            // 2. Fallback bounds check
             var allZones = FindObjectsByType<SequenceDropZone>(FindObjectsSortMode.None);
             foreach (var zone in allZones)
             {

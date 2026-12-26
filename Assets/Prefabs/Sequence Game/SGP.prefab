@@ -416,7 +416,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: -40, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4824729591791126304
 CanvasRenderer:
@@ -503,7 +503,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 50, y: -642.3577}
+  m_AnchoredPosition: {x: 50, y: -642.3575}
   m_SizeDelta: {x: -100, y: 0}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &105817328749305045
@@ -768,6 +768,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 0}
+  texts: []
 --- !u!1 &4948934266297872305
 GameObject:
   m_ObjectHideFlags: 0
@@ -938,6 +939,7 @@ MonoBehaviour:
   specificOutlines: []
   mpImageOutlines: []
   images: []
+  texts: []
 --- !u!1 &5124656843921446694
 GameObject:
   m_ObjectHideFlags: 0
@@ -1088,8 +1090,15 @@ MonoBehaviour:
   slotsContainer: {fileID: 8230348288307910614}
   answersContainer: {fileID: 7485807132932634260}
   nextButton: {fileID: 2180415734812986320}
+  numberMode: 0
+  numberRepeatMode: 0
   slotCount: 6
   colorCount: 2
+  minStartNumber: 1
+  maxStartNumber: 20
+  minStep: 1
+  maxStep: 5
+  allowBackwards: 0
   colorPool:
   - {r: 1, g: 0.24, b: 0.68, a: 1}
   - {r: 0.22, g: 0.8, b: 0.46, a: 1}
@@ -1543,6 +1552,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 1816285630462951462}
+  texts: []
 --- !u!1 &6665632497209285689
 GameObject:
   m_ObjectHideFlags: 0
@@ -1606,6 +1616,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 7865619917454982065}
+  texts: []
 --- !u!114 &7865619917454982065
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1909,7 +1920,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 7193661601101641509}
   m_Direction: 2
   m_Value: 0
-  m_Size: 0.999962
+  m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:

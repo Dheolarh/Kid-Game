@@ -20,6 +20,10 @@ namespace KidGame.Mechanics.Addition
         [SerializeField] private GameObject countAddSlotPrefab;
         [Tooltip("The AdditionSlot row prefab (numbers-only mode).")]
         [SerializeField] private GameObject numbersOnlySlotPrefab;
+        [Tooltip("The MinusCountSlot row prefab (Minus Count Slots.prefab).")]
+        [SerializeField] private GameObject minusCountSlotPrefab;
+        [Tooltip("The tappable item prefab for Minus Count mode (objects minused.prefab).")]
+        [SerializeField] private GameObject minusCountItemPrefab;
         [Tooltip("The AnswerCard draggable prefab (same as counting game).")]
         [SerializeField] private GameObject answerCardPrefab;
 
@@ -54,8 +58,11 @@ namespace KidGame.Mechanics.Addition
         [SerializeField] private ArithmeticOperation operation = ArithmeticOperation.Addition;
         [Tooltip("If true, requires counting the left/right groups as sub-answers before adding/subtracting them.")]
         [SerializeField] private bool countAddMode;
+        [Tooltip("If true, spawns objects of one type and the player taps to cross out/subtract until the threshold.")]
+        [SerializeField] private bool minusCountMode;
 
         public bool CountAddMode => countAddMode;
+        public bool MinusCountMode => minusCountMode;
 
         [Header("Numbers Only Mode")]
         [SerializeField] private bool numbersOnlyMode;
@@ -123,7 +130,7 @@ namespace KidGame.Mechanics.Addition
 
         public Button NextButton => nextButton;
 
-        public void Configure(int slotCount, int minPerGrid, int maxPerGrid, bool diceMode, bool fingerMode, bool countAddMode, bool numbersOnlyMode, int minOperandCount, int maxOperandCount, int minNumberValue, int maxNumberValue, string activeThemeName, ArithmeticOperation operation = ArithmeticOperation.Addition)
+        public void Configure(int slotCount, int minPerGrid, int maxPerGrid, bool diceMode, bool fingerMode, bool countAddMode, bool numbersOnlyMode, int minOperandCount, int maxOperandCount, int minNumberValue, int maxNumberValue, string activeThemeName, ArithmeticOperation operation = ArithmeticOperation.Addition, bool minusCountMode = false)
         {
             this.slotCount = slotCount;
             this.minPerGrid = minPerGrid;
@@ -131,6 +138,7 @@ namespace KidGame.Mechanics.Addition
             this.diceMode = diceMode;
             this.fingerMode = fingerMode;
             this.countAddMode = countAddMode;
+            this.minusCountMode = minusCountMode;
             this.numbersOnlyMode = numbersOnlyMode;
             this.minOperandCount = minOperandCount;
             this.maxOperandCount = maxOperandCount;
@@ -244,7 +252,20 @@ namespace KidGame.Mechanics.Addition
                     return;
                 }
             }
-            var prefabToSpawn = (countAddMode && !numbersOnlyMode) ? countAddSlotPrefab : (numbersOnlyMode ? numbersOnlySlotPrefab : slotPrefab);
+            #if UNITY_EDITOR
+            if (minusCountMode && minusCountSlotPrefab == null)
+            {
+                minusCountSlotPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Arithmetic Game/Minus Count Slots.prefab");
+            }
+            if (minusCountMode && minusCountItemPrefab == null)
+            {
+                minusCountItemPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Arithmetic Game/objects minused.prefab");
+            }
+            #endif
+
+            var prefabToSpawn = minusCountMode
+                ? minusCountSlotPrefab
+                : ((countAddMode && !numbersOnlyMode) ? countAddSlotPrefab : (numbersOnlyMode ? numbersOnlySlotPrefab : slotPrefab));
             if (prefabToSpawn == null) prefabToSpawn = slotPrefab;
 
             if (prefabToSpawn == null)
@@ -277,7 +298,8 @@ namespace KidGame.Mechanics.Addition
             List<bool> slotIsSubtraction = new List<bool>(slotCount);
             for (int s = 0; s < slotCount; s++)
             {
-                bool isSub = operation == ArithmeticOperation.Subtraction ||
+                bool isSub = minusCountMode ||
+                             operation == ArithmeticOperation.Subtraction ||
                              (operation == ArithmeticOperation.Mixed && Random.value < 0.5f);
                 slotIsSubtraction.Add(isSub);
             }
@@ -368,7 +390,7 @@ namespace KidGame.Mechanics.Addition
 
             // 4. Collect and shuffle answer values
             var answerValues = new List<int>();
-            if (countAddMode && !numbersOnlyMode)
+            if (countAddMode && !numbersOnlyMode && !minusCountMode)
             {
                 if (diceMode || fingerMode)
                 {
@@ -408,13 +430,29 @@ namespace KidGame.Mechanics.Addition
             Shuffle(colors);
 
             // 5. Spawn arithmetic slots
-            int actualSlotCount = numbersOnlyMode ? equations.Count : ((diceMode || fingerMode) ? slotData.Count : normalPairs.Count);
+            int actualSlotCount = minusCountMode ? normalPairs.Count : (numbersOnlyMode ? equations.Count : ((diceMode || fingerMode) ? slotData.Count : normalPairs.Count));
             for (int i = 0; i < actualSlotCount; i++)
             {
                 var go = Instantiate(prefabToSpawn, slotsContainer);
                 bool isSub = slotIsSubtraction[i];
 
-                if (numbersOnlyMode)
+                if (minusCountMode)
+                {
+                    var slot = go.GetComponent<MinusCountSlot>();
+                    if (slot == null) slot = go.AddComponent<MinusCountSlot>();
+
+                    var chosenPrefab = activePrefabs[Random.Range(0, activePrefabs.Length)];
+                    Sprite objSprite = null;
+                    if (chosenPrefab != null)
+                    {
+                        var img = chosenPrefab.GetComponentInChildren<Image>(true);
+                        if (img != null) objSprite = img.sprite;
+                    }
+
+                    slot.Setup(objSprite, normalPairs[i].left, normalPairs[i].right, minusCountItemPrefab, this);
+                    _slots.Add(slot);
+                }
+                else if (numbersOnlyMode)
                 {
                     var slot = go.GetComponent<NumbersOnlyAdditionSlot>();
                     slot.Setup(equations[i], this, numberBoxPrefab, plusSymbolPrefab, equalsSymbolPrefab, isSub, minusSymbolPrefab);

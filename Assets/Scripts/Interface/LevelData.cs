@@ -19,7 +19,8 @@ namespace KidGame.Interface
         Tracing,
         Map,
         HowMany,
-        Sequence
+        Sequence,
+        Crossword
     }
 
     public enum ArithmeticOperation
@@ -72,6 +73,7 @@ namespace KidGame.Interface
         public bool additionDiceMode = false;
         public bool additionFingerMode = false;
         public bool additionCountAddMode = false;
+        public bool additionMinusCountMode = false;
         public bool additionNumbersOnlyMode = false;
         [Range(2, 5)] public int additionMinOperandCount = 2;
         [Range(2, 5)] public int additionMaxOperandCount = 3;
@@ -138,10 +140,32 @@ namespace KidGame.Interface
         public string howManyActiveThemeName;
 
         [Header("Sequence Game Settings")]
-        [Tooltip("Number of ABAB pattern rows per round.")]
+        [Tooltip("If true, generates number sequences instead of ABAB color patterns.")]
+        public bool sequenceNumberMode = false;
+        [Tooltip("In Number Sequence Mode, use repeating ABAB numbers (e.g. 1, 2, 1, 2 -> 1) instead of arithmetic steps.")]
+        public bool sequenceNumberRepeatMode = false;
+        [Tooltip("Number of pattern rows per round.")]
         public int sequenceSlotCount = 6;
-        [Tooltip("Number of distinct colors used in the round (1 reusable card per color).")]
+        [Tooltip("Number of distinct colors used in Color Mode.")]
         [Range(2, 6)] public int sequenceColorCount = 2;
+        [Tooltip("Minimum starting number in Number Sequence Mode.")]
+        public int sequenceMinStart = 1;
+        [Tooltip("Maximum starting number in Number Sequence Mode.")]
+        public int sequenceMaxStart = 20;
+        [Tooltip("Minimum step between consecutive numbers in Number Sequence Mode.")]
+        public int sequenceMinStep = 1;
+        [Tooltip("Maximum step between consecutive numbers in Number Sequence Mode.")]
+        public int sequenceMaxStep = 5;
+        [Tooltip("Allow descending number sequences (e.g. 12, 10, 8, 6 -> 4).")]
+        public bool sequenceAllowBackwards = false;
+
+        [Header("Crossword / Word Search Settings")]
+        [Tooltip("Words to hide in the letter grid (e.g. CAT, DOG, SUN).")]
+        public List<string> crosswordWords = new List<string>();
+        [Range(4, 14)] public int crosswordGridRows = 9;
+        [Range(4, 14)] public int crosswordGridColumns = 9;
+        public bool crosswordAllowDiagonals = false;
+        public bool crosswordAllowBackwards = false;
 
         [Header("Sound Button Settings")]
         [Tooltip("Show the scene-level Sound button on this page. Independent of the Tracing game, which " +
@@ -167,6 +191,12 @@ namespace KidGame.Interface
         public string levelEndTip;
         public bool isUnlockedByDefault = false;
         public bool isPremadeLevel = false;
+
+        [Header("Countdown Timer (Optional)")]
+        [Tooltip("If enabled, the level counts down from Timer Duration Seconds and ends when time runs out.")]
+        public bool enableTimer = false;
+        [Tooltip("Countdown duration in seconds when Enable Timer is checked.")]
+        public float timerDurationSeconds = 60f;
 
         [Header("Visual Theme")]
         [Tooltip("The preset theme name from ThemeDatabase. If selected, overrides theme color and background sprite.")]

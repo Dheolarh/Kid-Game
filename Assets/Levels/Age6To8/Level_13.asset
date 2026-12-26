@@ -15,8 +15,8 @@ MonoBehaviour:
   targetAgeGroup: 1
   levelNumber: 13
   levelName: LESSON 13
-  levelSubtitle: Animal Subtraction
-  levelEndTip: 3 monkeys - 1 monkey = 2 monkeys!
+  levelSubtitle: Learn to Subtract
+  levelEndTip: You have 4 balls and I take 2, How many do you have left?
   isUnlockedByDefault: 0
   isPremadeLevel: 0
   themePresetName: Blue 2
@@ -25,39 +25,34 @@ MonoBehaviour:
   pages:
   - gameType: 1
     overrideLevelPremade: 0
-    dialogueLines:
-    - text: Hi {playername}. Let us subtract animals from 1 to 7.
-      mascotAnimationTrigger: isHi
-    - text: Count the animals in both groups, then subtract to find the correct answer.
-      mascotAnimationTrigger: isIdle
-    completionDialogueLines:
-    - text: Great job {playername}. You subtracted all animals correctly!
-      mascotAnimationTrigger: isHappy
+    dialogueLines: []
+    completionDialogueLines: []
     countingSlotCount: 5
     countingMinCount: 1
-    countingMaxCount: 12
+    countingMaxCount: 20
     countingDiceMode: 0
     countingFingerMode: 0
     countingActiveThemeName: 
     countingPremadeSlotPrefab: {fileID: 0}
     countingPremadeSlotData: {fileID: 0}
     additionOperation: 1
-    additionSlotCount: 5
-    additionMinPerGrid: 1
-    additionMaxPerGrid: 7
+    additionSlotCount: 6
+    additionMinPerGrid: 3
+    additionMaxPerGrid: 10
     additionDiceMode: 0
     additionFingerMode: 0
-    additionCountAddMode: 1
+    additionCountAddMode: 0
+    additionMinusCountMode: 1
     additionNumbersOnlyMode: 0
     additionMinOperandCount: 2
-    additionMaxOperandCount: 2
+    additionMaxOperandCount: 3
     additionMinNumberValue: 1
-    additionMaxNumberValue: 7
-    additionActiveThemeName: Animals
+    additionMaxNumberValue: 50
+    additionActiveThemeName: 
     comparisonSlotCount: 3
     comparisonMinVal: 1
     comparisonMaxVal: 10
-    comparisonMixAdditionEquations: 0
+    comparisonMixAdditionEquations: 1
     comparisonNumbersOnlyMode: 0
     comparisonActiveThemeName: 
     matchingLeftVariant: 0

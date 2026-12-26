@@ -202,6 +202,7 @@ MonoBehaviour:
   specificOutlines: []
   mpImageOutlines: []
   images: []
+  texts: []
 --- !u!1 &286253682889396017
 GameObject:
   m_ObjectHideFlags: 0
@@ -465,6 +466,7 @@ MonoBehaviour:
   specificOutlines: []
   mpImageOutlines: []
   images: []
+  texts: []
 --- !u!1 &1183583721334290581
 GameObject:
   m_ObjectHideFlags: 0
@@ -1113,6 +1115,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 6810885515145118910}
+  texts: []
 --- !u!1 &3098372734052585180
 GameObject:
   m_ObjectHideFlags: 0
@@ -1490,6 +1493,7 @@ MonoBehaviour:
   mpImageOutlines:
   - {fileID: 5907116826751253782}
   images: []
+  texts: []
 --- !u!1 &4064538666040220816
 GameObject:
   m_ObjectHideFlags: 0
@@ -1694,6 +1698,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 0}
+  texts: []
 --- !u!1 &4264036533431929389
 GameObject:
   m_ObjectHideFlags: 0
@@ -2118,7 +2123,7 @@ RectTransform:
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &891748177678675544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2647,6 +2652,7 @@ MonoBehaviour:
   mpImageOutlines: []
   images:
   - {fileID: 7141891150026396484}
+  texts: []
 --- !u!114 &7141891150026396484
 MonoBehaviour:
   m_ObjectHideFlags: 0

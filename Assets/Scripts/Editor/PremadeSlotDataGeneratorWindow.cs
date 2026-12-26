@@ -10,8 +10,9 @@ namespace KidGame.Editor
     public class PremadeSlotDataGeneratorWindow : EditorWindow
     {
         private PremadeSlotData _slotDataToImport;
+        private AgeGroup _targetAgeGroup = AgeGroup.Age6To8;
         private string _assetName = "Premade_1_to_20_Data";
-        private string _saveFolderPath = "Assets/Levels/Age3To5/PremadeSlotData";
+        private string _saveFolderPath = "Assets/Levels/Age6To8/PremadeSlotData";
         private GameObject _templatePrefab;
         private int _rowCount = 2;
         private int _maxBoxesPerRow = 10;
@@ -112,6 +113,13 @@ namespace KidGame.Editor
             EditorGUILayout.Space(10);
             GUILayout.Label("1. Asset Output & Template", EditorStyles.boldLabel);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+
+            EditorGUI.BeginChangeCheck();
+            _targetAgeGroup = (AgeGroup)EditorGUILayout.EnumPopup("Target Age Group", _targetAgeGroup);
+            if (EditorGUI.EndChangeCheck())
+            {
+                _saveFolderPath = $"Assets/Levels/{_targetAgeGroup}/PremadeSlotData";
+            }
 
             _assetName = EditorGUILayout.TextField("Asset Name", _assetName);
             _saveFolderPath = EditorGUILayout.TextField("Save Folder Path", _saveFolderPath);
@@ -376,7 +384,7 @@ namespace KidGame.Editor
                 return;
             }
 
-            string folder = string.IsNullOrEmpty(_saveFolderPath) ? "Assets/Levels/PremadeSlotData" : _saveFolderPath;
+            string folder = string.IsNullOrEmpty(_saveFolderPath) ? $"Assets/Levels/{_targetAgeGroup}/PremadeSlotData" : _saveFolderPath;
             if (!Directory.Exists(folder))
             {
                 Directory.CreateDirectory(folder);

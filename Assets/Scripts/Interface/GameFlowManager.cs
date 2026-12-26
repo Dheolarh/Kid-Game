@@ -12,6 +12,7 @@ using KidGame.Mechanics.NumberRecall;
 using KidGame.Mechanics.Tracing;
 using KidGame.Mechanics.HowMany;
 using KidGame.Mechanics.Sequence;
+using KidGame.Mechanics.Crossword;
 
 namespace KidGame.Interface
 {
@@ -38,6 +39,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject tracingPortraitGo;
         [SerializeField] private GameObject howManyPortraitGo;
         [SerializeField] private GameObject sequencePortraitGo;
+        [SerializeField] private GameObject crosswordPortraitGo;
 
         [Header("Game Mode Prefabs — Landscape")]
         [SerializeField] private GameObject countingLandscapeGo;
@@ -48,6 +50,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject tracingLandscapeGo;
         [SerializeField] private GameObject howManyLandscapeGo;
         [SerializeField] private GameObject sequenceLandscapeGo;
+        [SerializeField] private GameObject crosswordLandscapeGo;
 
         [Header("UI Visual Styling References")]
         [SerializeField] private Image gameBackgroundImg;
@@ -114,13 +117,23 @@ namespace KidGame.Interface
         [Tooltip("Duration of each star scale pop animation.")]
         [SerializeField] private float starScaleDuration = 0.35f;
 
+        [Header("Countdown Timer")]
+        [Tooltip("The Timer root GameObject (Pause Header/Panel/Timer). Auto-found if left empty.")]
+        [SerializeField] private GameObject timerRoot;
+        [Tooltip("The TMP_Text inside Timer. Auto-found if left empty.")]
+        [SerializeField] private TMP_Text timerText;
+
         // State variables
         private int _currentPageIndex = 0;
         public int CurrentPageIndex => _currentPageIndex;
         private int _totalMistakes = 0;
         private int _totalCorrectRequired = 0;
+        private int _correctAchievedCount = 0;
         private int _consecutiveRightAnswers = 0;
         private bool _isLevelCompleted = false;
+        private bool _timerActive = false;
+        private float _remainingSeconds = 0f;
+        private int _lastDisplayedWholeSecond = -1;
 
         private GameObject _activeGameModeInstance;
 
@@ -309,6 +322,24 @@ namespace KidGame.Interface
 
         private void Update()
         {
+            if (_timerActive && !_isLevelCompleted)
+            {
+                bool dialogueBlocking = (dialoguePanel != null && dialoguePanel.activeSelf);
+                if (!dialogueBlocking)
+                {
+                    _remainingSeconds -= Time.deltaTime;
+                    if (_remainingSeconds <= 0f)
+                    {
+                        _remainingSeconds = 0f;
+                        _timerActive = false;
+                        UpdateTimerDisplay();
+                        CompleteLevel(timedOut: true);
+                        return;
+                    }
+                    UpdateTimerDisplay();
+                }
+            }
+
             // Hide the main gameplay mascot when dialogue shows
             if (!disableMascotAnimations && mascotAnimator != null)
             {
@@ -392,10 +423,13 @@ namespace KidGame.Interface
             _currentPageIndex = 0;
             _totalMistakes = 0;
             _totalCorrectRequired = 0;
+            _correctAchievedCount = 0;
             _consecutiveRightAnswers = 0;
             _isLevelCompleted = false;
             _lastGameplayActivityTime = Time.time;
             _hasPlayedGameplayInactivity = false;
+
+            SetupLevelTimer();
 
             // Apply theme styling
             ApplyVisualTheme();
@@ -425,6 +459,9 @@ namespace KidGame.Interface
                         break;
                     case GameType.Sequence:
                         _totalCorrectRequired += page.sequenceSlotCount;
+                        break;
+                    case GameType.Crossword:
+                        _totalCorrectRequired += (page.crosswordWords != null && page.crosswordWords.Count > 0) ? page.crosswordWords.Count : 5;
                         break;
                     case GameType.Addition:
                         _totalCorrectRequired += page.additionSlotCount;
@@ -841,6 +878,7 @@ namespace KidGame.Interface
                 case GameType.Tracing:    return portrait ? tracingPortraitGo    : tracingLandscapeGo;
                 case GameType.HowMany:    return portrait ? howManyPortraitGo    : (howManyLandscapeGo != null ? howManyLandscapeGo : howManyPortraitGo);
                 case GameType.Sequence:   return portrait ? sequencePortraitGo   : (sequenceLandscapeGo != null ? sequenceLandscapeGo : sequencePortraitGo);
+                case GameType.Crossword:  return portrait ? crosswordPortraitGo  : (crosswordLandscapeGo != null ? crosswordLandscapeGo : crosswordPortraitGo);
                 case GameType.Map:        return page != null ? page.customGamePrefab : null;
                 default:                  return page != null ? page.customGamePrefab : null;
             }
@@ -898,7 +936,7 @@ namespace KidGame.Interface
                     var addition = _activeGameModeInstance?.GetComponent<AdditionGameManager>();
                     if (addition != null)
                     {
-                        addition.Configure(page.additionSlotCount, page.additionMinPerGrid, page.additionMaxPerGrid, page.additionDiceMode, page.additionFingerMode, page.additionCountAddMode, page.additionNumbersOnlyMode, page.additionMinOperandCount, page.additionMaxOperandCount, page.additionMinNumberValue, page.additionMaxNumberValue, page.additionActiveThemeName, page.additionOperation);
+                        addition.Configure(page.additionSlotCount, page.additionMinPerGrid, page.additionMaxPerGrid, page.additionDiceMode, page.additionFingerMode, page.additionCountAddMode, page.additionNumbersOnlyMode, page.additionMinOperandCount, page.additionMaxOperandCount, page.additionMinNumberValue, page.additionMaxNumberValue, page.additionActiveThemeName, page.additionOperation, page.additionMinusCountMode);
                         SetupNextButton(addition.NextButton);
                     }
                     break;
@@ -956,8 +994,17 @@ namespace KidGame.Interface
                     var sequence = _activeGameModeInstance?.GetComponent<SequenceGameManager>();
                     if (sequence != null)
                     {
-                        sequence.Configure(page.sequenceSlotCount, page.sequenceColorCount);
+                        sequence.Configure(page.sequenceSlotCount, page.sequenceColorCount, page.sequenceNumberMode, page.sequenceMinStart, page.sequenceMaxStart, page.sequenceMinStep, page.sequenceMaxStep, page.sequenceAllowBackwards, page.sequenceNumberRepeatMode);
                         SetupNextButton(sequence.NextButton);
+                    }
+                    break;
+
+                case GameType.Crossword:
+                    var crossword = _activeGameModeInstance?.GetComponent<CrosswordGameManager>();
+                    if (crossword != null)
+                    {
+                        crossword.Configure(page.crosswordWords, page.crosswordGridRows, page.crosswordGridColumns, page.crosswordAllowDiagonals, page.crosswordAllowBackwards);
+                        SetupNextButton(crossword.NextButton);
                     }
                     break;
 
@@ -1051,6 +1098,7 @@ namespace KidGame.Interface
 
         public void RegisterCorrectAnswer()
         {
+            _correctAchievedCount++;
             _consecutiveRightAnswers++;
             _lastGameplayActivityTime = Time.time;
             _hasPlayedGameplayInactivity = false;
@@ -1135,6 +1183,14 @@ namespace KidGame.Interface
                     "Look at the color pattern, {playername}! Finish each row!",
                     "Wait, {playername}! Which color comes next in the pattern?",
                     "Complete every pattern row before moving on, {playername}!"
+                }
+            },
+            {
+                GameType.Crossword, new string[]
+                {
+                    "Find all the hidden words in the grid, {playername}!",
+                    "Wait, {playername}! There are still words left to find!",
+                    "Drag across the letters to highlight every word, {playername}!"
                 }
             },
             {
@@ -1232,6 +1288,8 @@ namespace KidGame.Interface
                     return "Scroll up {playername}! There are more items below waiting for you to count!";
                 case GameType.Sequence:
                     return "Scroll up {playername}! There are more patterns below to complete!";
+                case GameType.Crossword:
+                    return "Scroll up {playername}! There are more words in the list!";
                 case GameType.Addition:
                     return "Scroll up {playername}! You have more addition problems below to solve!";
                 case GameType.Comparison:
@@ -1395,10 +1453,54 @@ namespace KidGame.Interface
             ProceedAfterPageCompletion();
         }
 
-        private void CompleteLevel()
+        private void SetupLevelTimer()
+        {
+            if (timerRoot == null)
+            {
+                GameObject found = GameObject.Find("Pause Header/Panel/Timer");
+                if (found != null) timerRoot = found;
+            }
+
+            if (timerText == null && timerRoot != null)
+            {
+                timerText = timerRoot.GetComponentInChildren<TMP_Text>(true);
+            }
+
+            bool useTimer = (ActiveLevel != null && ActiveLevel.enableTimer && ActiveLevel.timerDurationSeconds > 0f);
+            _timerActive = useTimer;
+            _remainingSeconds = useTimer ? ActiveLevel.timerDurationSeconds : 0f;
+            _lastDisplayedWholeSecond = -1;
+
+            if (timerRoot != null)
+            {
+                timerRoot.SetActive(useTimer);
+            }
+
+            if (useTimer)
+            {
+                UpdateTimerDisplay();
+            }
+        }
+
+        private void UpdateTimerDisplay()
+        {
+            int wholeSeconds = Mathf.CeilToInt(Mathf.Max(0f, _remainingSeconds));
+            if (wholeSeconds == _lastDisplayedWholeSecond) return;
+            _lastDisplayedWholeSecond = wholeSeconds;
+
+            if (timerText != null)
+            {
+                int mins = wholeSeconds / 60;
+                int secs = wholeSeconds % 60;
+                timerText.text = $"{mins:00}:{secs:00}";
+            }
+        }
+
+        private void CompleteLevel(bool timedOut = false)
         {
             if (_isLevelCompleted) return;
             _isLevelCompleted = true;
+            _timerActive = false;
 
             DeactivateAllGameModes();
 
@@ -1407,14 +1509,36 @@ namespace KidGame.Interface
             float percent = 100f;
             if (_totalCorrectRequired > 0)
             {
-                percent = ((float)_totalCorrectRequired / (_totalCorrectRequired + _totalMistakes)) * 100f;
+                if (timedOut)
+                {
+                    int achieved = Mathf.Clamp(_correctAchievedCount, 0, _totalCorrectRequired);
+                    percent = ((float)achieved / (_totalCorrectRequired + _totalMistakes)) * 100f;
+                }
+                else
+                {
+                    percent = ((float)_totalCorrectRequired / (_totalCorrectRequired + _totalMistakes)) * 100f;
+                }
             }
 
-            int starsEarned = 1;
-            if (percent >= 70f) starsEarned = 3;
-            else if (percent >= 45f) starsEarned = 2;
+            int starsEarned;
+            if (timedOut && _totalCorrectRequired > 0 && _correctAchievedCount <= 0)
+            {
+                starsEarned = 0;
+            }
+            else if (percent >= 70f)
+            {
+                starsEarned = 3;
+            }
+            else if (percent >= 45f)
+            {
+                starsEarned = 2;
+            }
+            else
+            {
+                starsEarned = 1;
+            }
 
-            Debug.Log($"[GameFlowManager] Level Completed! Score: {percent:F1}%, Mistakes: {_totalMistakes}, Stars: {starsEarned}");
+            Debug.Log($"[GameFlowManager] Level Completed{(timedOut ? " (Time Up)" : "")}! Achieved: {_correctAchievedCount}/{_totalCorrectRequired}, Score: {percent:F1}%, Mistakes: {_totalMistakes}, Stars: {starsEarned}");
 
             // Trigger winner victory animation on level complete
             if (mascotAnimator != null && !string.IsNullOrEmpty(mascotVictoryTrigger))
@@ -1437,9 +1561,12 @@ namespace KidGame.Interface
                 }
 
                 // Unlock the next level in standard sequential order within this age group
-                int nextLevelNumber = ActiveLevel.levelNumber + 1;
-                string nextUnlockedKey = AgeGroupUtility.GetUnlockedKey(ActiveLevel.targetAgeGroup, nextLevelNumber);
-                PlayerPrefs.SetInt(nextUnlockedKey, 1);
+                if (!timedOut || starsEarned >= 1)
+                {
+                    int nextLevelNumber = ActiveLevel.levelNumber + 1;
+                    string nextUnlockedKey = AgeGroupUtility.GetUnlockedKey(ActiveLevel.targetAgeGroup, nextLevelNumber);
+                    PlayerPrefs.SetInt(nextUnlockedKey, 1);
+                }
                 PlayerPrefs.Save();
             }
 
@@ -2005,6 +2132,10 @@ namespace KidGame.Interface
                 case GameType.Sequence:
                     var sequence = _activeGameModeInstance.GetComponent<SequenceGameManager>();
                     return sequence != null && sequence.IsRoundCompleted();
+
+                case GameType.Crossword:
+                    var crossword = _activeGameModeInstance.GetComponent<CrosswordGameManager>();
+                    return crossword != null && crossword.IsRoundCompleted();
             }
 
             if (page.customGamePrefab != null)

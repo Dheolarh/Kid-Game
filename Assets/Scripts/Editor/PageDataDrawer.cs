@@ -31,6 +31,7 @@ namespace KidGame.Editor
         private const string MapHeader = "Map / Custom Game Settings";
         private const string HowManyHeader = "How Many Game Settings";
         private const string SequenceHeader = "Sequence Game Settings";
+        private const string CrosswordHeader = "Crossword / Word Search Settings";
 
         /// <summary>Returns the field names that belong to a given game type.</summary>
         private static string[] GetFieldsFor(GameType type)
@@ -50,7 +51,7 @@ namespace KidGame.Editor
                     {
                         "additionOperation",
                         "additionSlotCount", "additionMinPerGrid", "additionMaxPerGrid",
-                        "additionDiceMode", "additionFingerMode", "additionCountAddMode",
+                        "additionDiceMode", "additionFingerMode", "additionCountAddMode", "additionMinusCountMode",
                         "additionNumbersOnlyMode", "additionMinOperandCount", "additionMaxOperandCount",
                         "additionMinNumberValue", "additionMaxNumberValue", "additionActiveThemeName"
                     };
@@ -103,7 +104,16 @@ namespace KidGame.Editor
                 case GameType.Sequence:
                     return new[]
                     {
-                        "sequenceSlotCount", "sequenceColorCount"
+                        "sequenceNumberMode", "sequenceNumberRepeatMode", "sequenceSlotCount", "sequenceColorCount",
+                        "sequenceMinStart", "sequenceMaxStart", "sequenceMinStep",
+                        "sequenceMaxStep", "sequenceAllowBackwards"
+                    };
+
+                case GameType.Crossword:
+                    return new[]
+                    {
+                        "crosswordWords", "crosswordGridRows", "crosswordGridColumns",
+                        "crosswordAllowDiagonals", "crosswordAllowBackwards"
                     };
 
                 default:
@@ -124,6 +134,7 @@ namespace KidGame.Editor
                 case GameType.Map:        return MapHeader;
                 case GameType.HowMany:    return HowManyHeader;
                 case GameType.Sequence:   return SequenceHeader;
+                case GameType.Crossword:  return CrosswordHeader;
                 default:                  return "Game Settings";
             }
         }

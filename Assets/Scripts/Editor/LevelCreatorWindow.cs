@@ -8,13 +8,19 @@ namespace KidGame.Editor
 {
     public class LevelCreatorWindow : EditorWindow
     {
+        private const string PrefKeyAgeGroup = "LevelCreator_TargetAgeGroup";
+        private const string PrefKeyAgeGroupLocked = "LevelCreator_AgeGroupLocked";
+
         private AgeGroup _targetAgeGroup = AgeGroup.Age3To5;
+        private bool _ageGroupLocked = false;
         private int _levelNumber = 1;
         private string _levelName = "LESSON 1";
         private string _levelSubtitle = "";
         private string _levelEndTip = "";
         private bool _isUnlockedByDefault = false;
         private bool _isPremadeLevel = false;
+        private bool _enableTimer = false;
+        private float _timerDurationSeconds = 60f;
         private string _themePresetName = "";
         private Color _levelThemeColor = Color.white;
         private Sprite _levelBackgroundSprite;
@@ -40,6 +46,8 @@ namespace KidGame.Editor
 
         private void OnEnable()
         {
+            _targetAgeGroup = (AgeGroup)EditorPrefs.GetInt(PrefKeyAgeGroup, (int)AgeGroup.Age3To5);
+            _ageGroupLocked = EditorPrefs.GetBool(PrefKeyAgeGroupLocked, false);
             FindOrCreateDatabase();
             FindOrCreateThemeDatabase();
             CheckLevelStatus();
@@ -86,7 +94,27 @@ namespace KidGame.Editor
             // 1. Level Meta Data
             GUILayout.Label("Level Config", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
-            _targetAgeGroup = (AgeGroup)EditorGUILayout.EnumPopup("Target Age Group", _targetAgeGroup);
+            GUILayout.BeginHorizontal();
+            EditorGUI.BeginDisabledGroup(_ageGroupLocked);
+            AgeGroup newAgeGroup = (AgeGroup)EditorGUILayout.EnumPopup("Target Age Group", _targetAgeGroup);
+            if (newAgeGroup != _targetAgeGroup)
+            {
+                _targetAgeGroup = newAgeGroup;
+                EditorPrefs.SetInt(PrefKeyAgeGroup, (int)_targetAgeGroup);
+            }
+            EditorGUI.EndDisabledGroup();
+
+            GUI.backgroundColor = _ageGroupLocked ? new Color(1f, 0.7f, 0.35f) : Color.white;
+            string lockLabel = _ageGroupLocked ? "🔒 Locked" : "🔓 Lock";
+            if (GUILayout.Button(lockLabel, GUILayout.Width(85)))
+            {
+                _ageGroupLocked = !_ageGroupLocked;
+                EditorPrefs.SetBool(PrefKeyAgeGroupLocked, _ageGroupLocked);
+                EditorPrefs.SetInt(PrefKeyAgeGroup, (int)_targetAgeGroup);
+            }
+            GUI.backgroundColor = Color.white;
+            GUILayout.EndHorizontal();
+
             _levelNumber = EditorGUILayout.IntField("Level Number", _levelNumber);
             if (EditorGUI.EndChangeCheck())
             {
@@ -106,6 +134,11 @@ namespace KidGame.Editor
             _levelEndTip = EditorGUILayout.TextField("Level End Tip", _levelEndTip);
             _isUnlockedByDefault = EditorGUILayout.Toggle("Unlocked by Default", _isUnlockedByDefault);
             _isPremadeLevel = EditorGUILayout.Toggle("Is Premade Level", _isPremadeLevel);
+            _enableTimer = EditorGUILayout.Toggle("Enable Countdown Timer", _enableTimer);
+            if (_enableTimer)
+            {
+                _timerDurationSeconds = Mathf.Max(5f, EditorGUILayout.FloatField("Timer Duration (Seconds)", _timerDurationSeconds));
+            }
 
             // Theme Preset Selection
             if (_cachedThemeDatabase != null && _cachedThemeDatabase.presets.Count > 0)
@@ -322,20 +355,72 @@ namespace KidGame.Editor
                             break;
 
                         case GameType.Addition:
-                            page.additionOperation = (ArithmeticOperation)EditorGUILayout.EnumPopup("Operation", page.additionOperation);
-                            page.additionSlotCount = EditorGUILayout.IntSlider("Slot Count", page.additionSlotCount, 1, 10);
-                            page.additionMinPerGrid = EditorGUILayout.IntField("Min Per Grid Side", page.additionMinPerGrid);
-                            page.additionMaxPerGrid = EditorGUILayout.IntField("Max Per Grid Side", page.additionMaxPerGrid);
-                            page.additionDiceMode = EditorGUILayout.Toggle("Dice Mode", page.additionDiceMode);
-                            page.additionFingerMode = EditorGUILayout.Toggle("Finger Mode", page.additionFingerMode);
-                            page.additionCountAddMode = EditorGUILayout.Toggle("Count-Add Mode", page.additionCountAddMode);
-                            page.additionNumbersOnlyMode = EditorGUILayout.Toggle("Numbers Only Mode", page.additionNumbersOnlyMode);
-                            page.additionMinOperandCount = EditorGUILayout.IntSlider("Min Operands", page.additionMinOperandCount, 2, 5);
-                            page.additionMaxOperandCount = EditorGUILayout.IntSlider("Max Operands", page.additionMaxOperandCount, 2, 5);
-                            page.additionMinNumberValue = EditorGUILayout.IntField("Min Operand Value", page.additionMinNumberValue);
-                            page.additionMaxNumberValue = EditorGUILayout.IntField("Max Operand Value", page.additionMaxNumberValue);
-                            page.additionActiveThemeName = EditorGUILayout.TextField("Theme Name (Optional)", page.additionActiveThemeName);
+                        {
+                            float prevLabelWidth = EditorGUIUtility.labelWidth;
+                            EditorGUIUtility.labelWidth = 195f;
+
+                            page.additionOperation = (ArithmeticOperation)EditorGUILayout.EnumPopup(
+                                new GUIContent("Operation", "Addition (+), Subtraction (-), or Mixed (+ and -)."),
+                                page.additionOperation);
+                            page.additionSlotCount = EditorGUILayout.IntSlider(
+                                new GUIContent("Problem Rows", "How many math problem rows appear on this page."),
+                                page.additionSlotCount, 1, 10);
+
+                            GUILayout.Space(4);
+                            page.additionNumbersOnlyMode = EditorGUILayout.Toggle(
+                                new GUIContent("Numbers Only (No Pictures)", "Show number equations like 12 + 5 instead of pictures."),
+                                page.additionNumbersOnlyMode);
+
+                            if (page.additionNumbersOnlyMode)
+                            {
+                                page.additionMinOperandCount = EditorGUILayout.IntSlider(
+                                    new GUIContent("Min Numbers Per Equation", "Minimum how many numbers appear in one equation (e.g. 2 = A + B)."),
+                                    page.additionMinOperandCount, 2, 5);
+                                page.additionMaxOperandCount = EditorGUILayout.IntSlider(
+                                    new GUIContent("Max Numbers Per Equation", "Maximum how many numbers appear in one equation (e.g. 3 = A + B + C)."),
+                                    page.additionMaxOperandCount, 2, 5);
+                                page.additionMinNumberValue = EditorGUILayout.IntField(
+                                    new GUIContent("Min Number Value", "Smallest number that can appear in an equation."),
+                                    page.additionMinNumberValue);
+                                page.additionMaxNumberValue = EditorGUILayout.IntField(
+                                    new GUIContent("Max Number Value", "Largest number that can appear in an equation."),
+                                    page.additionMaxNumberValue);
+                            }
+                            else
+                            {
+                                page.additionMinPerGrid = EditorGUILayout.IntField(
+                                    new GUIContent("Min Items Per Side", "Smallest number of objects on each side of the + or - sign."),
+                                    page.additionMinPerGrid);
+                                page.additionMaxPerGrid = EditorGUILayout.IntField(
+                                    new GUIContent("Max Items Per Side", "Largest number of objects on each side of the + or - sign."),
+                                    page.additionMaxPerGrid);
+
+                                GUILayout.Space(4);
+                                GUILayout.Label("Picture Style & Interaction", EditorStyles.miniBoldLabel);
+                                page.additionDiceMode = EditorGUILayout.Toggle(
+                                    new GUIContent("Use Dice", "Show dice instead of regular objects."),
+                                    page.additionDiceMode);
+                                page.additionFingerMode = EditorGUILayout.Toggle(
+                                    new GUIContent("Use Fingers", "Show hand fingers instead of regular objects."),
+                                    page.additionFingerMode);
+                                page.additionCountAddMode = EditorGUILayout.Toggle(
+                                    new GUIContent("Count Groups First", "Player must drop the count of the left & right groups before the final answer."),
+                                    page.additionCountAddMode);
+                                page.additionMinusCountMode = EditorGUILayout.Toggle(
+                                    new GUIContent("Tap-to-Cross-Out (Minus)", "Subtraction only: tap objects to cross them out up to the subtract amount."),
+                                    page.additionMinusCountMode);
+
+                                if (!page.additionDiceMode && !page.additionFingerMode)
+                                {
+                                    page.additionActiveThemeName = EditorGUILayout.TextField(
+                                        new GUIContent("Object Theme (Optional)", "Restrict objects to a theme (e.g. Animals, Ocean, Fruit). Leave empty for any."),
+                                        page.additionActiveThemeName);
+                                }
+                            }
+
+                            EditorGUIUtility.labelWidth = prevLabelWidth;
                             break;
+                        }
 
                         case GameType.Comparison:
                             page.comparisonSlotCount = EditorGUILayout.IntSlider("Slot Count", page.comparisonSlotCount, 1, 10);
@@ -423,8 +508,50 @@ namespace KidGame.Editor
                             break;
 
                         case GameType.Sequence:
+                            page.sequenceNumberMode = EditorGUILayout.Toggle("Number Sequence Mode", page.sequenceNumberMode);
                             page.sequenceSlotCount = EditorGUILayout.IntSlider("Pattern Rows", page.sequenceSlotCount, 1, 10);
-                            page.sequenceColorCount = EditorGUILayout.IntSlider("Active Colors (Tray Cards)", page.sequenceColorCount, 2, 6);
+                            if (page.sequenceNumberMode)
+                            {
+                                page.sequenceNumberRepeatMode = EditorGUILayout.Toggle("Repetition Pattern (1, 2, 1, 2)", page.sequenceNumberRepeatMode);
+                                page.sequenceMinStart = EditorGUILayout.IntField("Min Number", page.sequenceMinStart);
+                                page.sequenceMaxStart = EditorGUILayout.IntField("Max Number", page.sequenceMaxStart);
+                                if (!page.sequenceNumberRepeatMode)
+                                {
+                                    page.sequenceMinStep = EditorGUILayout.IntField("Min Step", page.sequenceMinStep);
+                                    page.sequenceMaxStep = EditorGUILayout.IntField("Max Step", page.sequenceMaxStep);
+                                    page.sequenceAllowBackwards = EditorGUILayout.Toggle("Allow Backwards", page.sequenceAllowBackwards);
+                                }
+                            }
+                            else
+                            {
+                                page.sequenceColorCount = EditorGUILayout.IntSlider("Active Colors (Tray Cards)", page.sequenceColorCount, 2, 6);
+                            }
+                            break;
+
+                        case GameType.Crossword:
+                            page.crosswordGridRows = EditorGUILayout.IntSlider("Grid Rows", page.crosswordGridRows, 4, 14);
+                            page.crosswordGridColumns = EditorGUILayout.IntSlider("Grid Columns", page.crosswordGridColumns, 4, 14);
+                            page.crosswordAllowDiagonals = EditorGUILayout.Toggle("Allow Diagonals", page.crosswordAllowDiagonals);
+                            page.crosswordAllowBackwards = EditorGUILayout.Toggle("Allow Backwards", page.crosswordAllowBackwards);
+
+                            GUILayout.Space(4);
+                            GUILayout.Label("Words to Find:", EditorStyles.miniBoldLabel);
+                            if (page.crosswordWords == null) page.crosswordWords = new List<string>();
+                            for (int w = 0; w < page.crosswordWords.Count; w++)
+                            {
+                                GUILayout.BeginHorizontal();
+                                page.crosswordWords[w] = EditorGUILayout.TextField($"Word {w + 1}", page.crosswordWords[w]);
+                                if (GUILayout.Button("X", GUILayout.Width(25)))
+                                {
+                                    page.crosswordWords.RemoveAt(w);
+                                    break;
+                                }
+                                GUILayout.EndHorizontal();
+                            }
+                            if (GUILayout.Button("Add Word", GUILayout.Width(100)))
+                            {
+                                page.crosswordWords.Add("");
+                            }
                             break;
                     }
                 }
@@ -538,8 +665,12 @@ namespace KidGame.Editor
         {
             if (source != null)
             {
+                AgeGroup currentTargetGroup = _targetAgeGroup;
                 LoadLevelDetailsInternal(source);
-                ShowNotification(new GUIContent($"Imported fields from '{source.name}'!"));
+                _targetAgeGroup = currentTargetGroup;
+                FindOrCreateDatabase();
+                CheckLevelStatus();
+                ShowNotification(new GUIContent($"Imported fields from '{source.name}' into {_targetAgeGroup}!"));
             }
             else
             {
@@ -563,14 +694,20 @@ namespace KidGame.Editor
 
         private void LoadLevelDetailsInternal(LevelData source)
         {
-            _targetAgeGroup = source.targetAgeGroup;
-            FindOrCreateDatabase();
+            if (!_ageGroupLocked)
+            {
+                _targetAgeGroup = source.targetAgeGroup;
+                EditorPrefs.SetInt(PrefKeyAgeGroup, (int)_targetAgeGroup);
+                FindOrCreateDatabase();
+            }
             _levelNumber = source.levelNumber;
             _levelName = source.levelName;
             _levelSubtitle = source.levelSubtitle;
             _levelEndTip = source.levelEndTip;
             _isUnlockedByDefault = source.isUnlockedByDefault;
             _isPremadeLevel = source.isPremadeLevel;
+            _enableTimer = source.enableTimer;
+            _timerDurationSeconds = source.timerDurationSeconds > 0f ? source.timerDurationSeconds : 60f;
             _themePresetName = source.themePresetName;
             _levelThemeColor = source.levelThemeColor;
             _levelBackgroundSprite = source.levelBackgroundSprite;
@@ -597,6 +734,7 @@ namespace KidGame.Editor
                     additionDiceMode = page.additionDiceMode,
                     additionFingerMode = page.additionFingerMode,
                     additionCountAddMode = page.additionCountAddMode,
+                    additionMinusCountMode = page.additionMinusCountMode,
                     additionNumbersOnlyMode = page.additionNumbersOnlyMode,
                     additionMinOperandCount = page.additionMinOperandCount,
                     additionMaxOperandCount = page.additionMaxOperandCount,
@@ -641,8 +779,20 @@ namespace KidGame.Editor
                     howManyMaxCount = page.howManyMaxCount,
                     howManyDistractorCount = page.howManyDistractorCount,
                     howManyActiveThemeName = page.howManyActiveThemeName,
+                    sequenceNumberMode = page.sequenceNumberMode,
+                    sequenceNumberRepeatMode = page.sequenceNumberRepeatMode,
                     sequenceSlotCount = page.sequenceSlotCount,
                     sequenceColorCount = page.sequenceColorCount,
+                    sequenceMinStart = page.sequenceMinStart,
+                    sequenceMaxStart = page.sequenceMaxStart,
+                    sequenceMinStep = page.sequenceMinStep,
+                    sequenceMaxStep = page.sequenceMaxStep,
+                    sequenceAllowBackwards = page.sequenceAllowBackwards,
+                    crosswordWords = page.crosswordWords != null ? new List<string>(page.crosswordWords) : new List<string>(),
+                    crosswordGridRows = page.crosswordGridRows,
+                    crosswordGridColumns = page.crosswordGridColumns,
+                    crosswordAllowDiagonals = page.crosswordAllowDiagonals,
+                    crosswordAllowBackwards = page.crosswordAllowBackwards,
                     countingPremadeSlotPrefab = page.countingPremadeSlotPrefab,
                     countingPremadeSlotData = page.countingPremadeSlotData,
                     recallPremadeSlotPrefab = page.recallPremadeSlotPrefab,
@@ -672,6 +822,8 @@ namespace KidGame.Editor
 
         private void GenerateLevelAsset()
         {
+            GUI.FocusControl(null);
+
             // Ensure folder structure exists
             if (!AssetDatabase.IsValidFolder("Assets/Levels"))
             {
@@ -722,10 +874,101 @@ namespace KidGame.Editor
             asset.levelEndTip = _levelEndTip;
             asset.isUnlockedByDefault = _isUnlockedByDefault;
             asset.isPremadeLevel = _isPremadeLevel;
+            asset.enableTimer = _enableTimer;
+            asset.timerDurationSeconds = Mathf.Max(5f, _timerDurationSeconds);
             asset.themePresetName = _themePresetName;
             asset.levelThemeColor = _levelThemeColor;
             asset.levelBackgroundSprite = _levelBackgroundSprite;
-            asset.pages = new List<PageData>(_pages);
+            asset.pages = new List<PageData>(_pages.Count);
+            foreach (var p in _pages)
+            {
+                if (p == null) continue;
+                asset.pages.Add(new PageData
+                {
+                    gameType = p.gameType,
+                    overrideLevelPremade = p.overrideLevelPremade,
+                    dialogueLines = CopyDialogueLines(p.dialogueLines),
+                    completionDialogueLines = CopyDialogueLines(p.completionDialogueLines),
+                    countingSlotCount = p.countingSlotCount,
+                    countingMinCount = p.countingMinCount,
+                    countingMaxCount = p.countingMaxCount,
+                    countingDiceMode = p.countingDiceMode,
+                    countingFingerMode = p.countingFingerMode,
+                    countingActiveThemeName = p.countingActiveThemeName,
+                    countingPremadeSlotPrefab = p.countingPremadeSlotPrefab,
+                    countingPremadeSlotData = p.countingPremadeSlotData,
+                    additionOperation = p.additionOperation,
+                    additionSlotCount = p.additionSlotCount,
+                    additionMinPerGrid = p.additionMinPerGrid,
+                    additionMaxPerGrid = p.additionMaxPerGrid,
+                    additionDiceMode = p.additionDiceMode,
+                    additionFingerMode = p.additionFingerMode,
+                    additionCountAddMode = p.additionCountAddMode,
+                    additionMinusCountMode = p.additionMinusCountMode,
+                    additionNumbersOnlyMode = p.additionNumbersOnlyMode,
+                    additionMinOperandCount = p.additionMinOperandCount,
+                    additionMaxOperandCount = p.additionMaxOperandCount,
+                    additionMinNumberValue = p.additionMinNumberValue,
+                    additionMaxNumberValue = p.additionMaxNumberValue,
+                    additionActiveThemeName = p.additionActiveThemeName,
+                    comparisonSlotCount = p.comparisonSlotCount,
+                    comparisonMinVal = p.comparisonMinVal,
+                    comparisonMaxVal = p.comparisonMaxVal,
+                    comparisonMixAdditionEquations = p.comparisonMixAdditionEquations,
+                    comparisonNumbersOnlyMode = p.comparisonNumbersOnlyMode,
+                    comparisonActiveThemeName = p.comparisonActiveThemeName,
+                    matchingLeftVariant = p.matchingLeftVariant,
+                    matchingRightVariant = p.matchingRightVariant,
+                    matchingSlotCount = p.matchingSlotCount,
+                    matchingMinVal = p.matchingMinVal,
+                    matchingMaxVal = p.matchingMaxVal,
+                    matchingShuffleLeftColumn = p.matchingShuffleLeftColumn,
+                    matchingObjectSlotPrefab = p.matchingObjectSlotPrefab,
+                    recallSlotCount = p.recallSlotCount,
+                    recallMinSequenceLength = p.recallMinSequenceLength,
+                    recallMaxSequenceLength = p.recallMaxSequenceLength,
+                    recallMinStartValue = p.recallMinStartValue,
+                    recallMaxStartValue = p.recallMaxStartValue,
+                    recallStep = p.recallStep,
+                    recallCountBackwards = p.recallCountBackwards,
+                    recallMinConsecutiveRevealed = p.recallMinConsecutiveRevealed,
+                    recallMaxConsecutiveRevealed = p.recallMaxConsecutiveRevealed,
+                    recallMinConsecutiveHidden = p.recallMinConsecutiveHidden,
+                    recallMaxConsecutiveHidden = p.recallMaxConsecutiveHidden,
+                    recallIsLearningMode = p.recallIsLearningMode,
+                    recallIsSequenceFillMode = p.recallIsSequenceFillMode,
+                    recallColorizeTextInsteadOfBox = p.recallColorizeTextInsteadOfBox,
+                    recallScaleDownCardOnDrag = p.recallScaleDownCardOnDrag,
+                    recallPremadeSlotPrefab = p.recallPremadeSlotPrefab,
+                    recallPremadeSlotData = p.recallPremadeSlotData,
+                    tracingSpellModeActive = p.tracingSpellModeActive,
+                    tracingIsLearningMode = p.tracingIsLearningMode,
+                    tracingCustomSpawnCount = p.tracingCustomSpawnCount,
+                    tracingValuesToTrace = p.tracingValuesToTrace != null ? new List<string>(p.tracingValuesToTrace) : new List<string>(),
+                    customGamePrefab = p.customGamePrefab,
+                    howManySlotCount = p.howManySlotCount,
+                    howManyMinCount = p.howManyMinCount,
+                    howManyMaxCount = p.howManyMaxCount,
+                    howManyDistractorCount = p.howManyDistractorCount,
+                    howManyActiveThemeName = p.howManyActiveThemeName,
+                    sequenceNumberMode = p.sequenceNumberMode,
+                    sequenceNumberRepeatMode = p.sequenceNumberRepeatMode,
+                    sequenceSlotCount = p.sequenceSlotCount,
+                    sequenceColorCount = p.sequenceColorCount,
+                    sequenceMinStart = p.sequenceMinStart,
+                    sequenceMaxStart = p.sequenceMaxStart,
+                    sequenceMinStep = p.sequenceMinStep,
+                    sequenceMaxStep = p.sequenceMaxStep,
+                    sequenceAllowBackwards = p.sequenceAllowBackwards,
+                    crosswordWords = p.crosswordWords != null ? new List<string>(p.crosswordWords) : new List<string>(),
+                    crosswordGridRows = p.crosswordGridRows,
+                    crosswordGridColumns = p.crosswordGridColumns,
+                    crosswordAllowDiagonals = p.crosswordAllowDiagonals,
+                    crosswordAllowBackwards = p.crosswordAllowBackwards,
+                    showSoundButton = p.showSoundButton,
+                    soundButtonValue = p.soundButtonValue
+                });
+            }
 
             if (isNew)
             {

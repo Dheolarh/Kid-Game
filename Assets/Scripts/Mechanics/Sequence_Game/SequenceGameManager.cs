@@ -20,10 +20,19 @@ namespace KidGame.Mechanics.Sequence
         [SerializeField] private Button nextButton;
 
         [Header("Config")]
+        [SerializeField] private bool numberMode = false;
+        [SerializeField] private bool numberRepeatMode = false;
         [SerializeField] private int slotCount = 6;
         [SerializeField, Range(2, 6)] private int colorCount = 2;
 
-        [Tooltip("Color palette used for ABAB patterns. Needs at least 2 distinct colors.")]
+        [Header("Number Sequence Config")]
+        [SerializeField] private int minStartNumber = 1;
+        [SerializeField] private int maxStartNumber = 20;
+        [SerializeField] private int minStep = 1;
+        [SerializeField] private int maxStep = 5;
+        [SerializeField] private bool allowBackwards = false;
+
+        [Tooltip("Color palette used for patterns. Needs at least 2 distinct colors.")]
         [SerializeField] private Color[] colorPool = new Color[]
         {
             new Color(1.00f, 0.24f, 0.68f, 1f), // Hot Pink
@@ -69,10 +78,26 @@ namespace KidGame.Mechanics.Sequence
             }
         }
 
-        public void Configure(int newSlotCount, int newColorCount)
+        public void Configure(
+            int newSlotCount,
+            int newColorCount,
+            bool isNumberMode = false,
+            int newMinStart = 1,
+            int newMaxStart = 20,
+            int newMinStep = 1,
+            int newMaxStep = 5,
+            bool newAllowBackwards = false,
+            bool isNumberRepeatMode = false)
         {
             slotCount = Mathf.Max(1, newSlotCount);
             colorCount = Mathf.Clamp(newColorCount, 2, 6);
+            numberMode = isNumberMode;
+            numberRepeatMode = isNumberRepeatMode;
+            minStartNumber = newMinStart;
+            maxStartNumber = Mathf.Max(minStartNumber, newMaxStart);
+            minStep = Mathf.Max(1, newMinStep);
+            maxStep = Mathf.Max(minStep, newMaxStep);
+            allowBackwards = newAllowBackwards;
             _isConfigured = true;
             _needsBuild = true;
 
@@ -121,24 +146,159 @@ namespace KidGame.Mechanics.Sequence
                 return;
             }
 
-            // 1. Build a shuffled deck from the full colorPool so rows don't repeat colors until all are used
+            if (numberMode)
+            {
+                BuildNumberRound();
+            }
+            else
+            {
+                BuildColorRound();
+            }
+        }
+
+        private void BuildNumberRound()
+        {
+            var usedAnswers = new HashSet<int>();
+            var answerValues = new List<int>(slotCount);
+            var numberColorMap = new Dictionary<int, Color>();
+
+            var colorOrder = new List<int>();
+            for (int c = 0; c < colorPool.Length; c++) colorOrder.Add(c);
+            Shuffle(colorOrder);
+            int nextColorIdx = 0;
+
+            Color GetColorForNumber(int num)
+            {
+                if (!numberColorMap.TryGetValue(num, out Color col))
+                {
+                    col = colorPool[colorOrder[nextColorIdx % colorOrder.Count]];
+                    nextColorIdx++;
+                    numberColorMap[num] = col;
+                }
+                return col;
+            }
+
+            for (int s = 0; s < slotCount; s++)
+            {
+                int[] seqNumbers;
+                int expected;
+
+                if (numberRepeatMode)
+                {
+                    int numA = minStartNumber;
+                    int numB = minStartNumber;
+                    int tries = 200;
+                    while (tries-- > 0)
+                    {
+                        numA = Random.Range(minStartNumber, maxStartNumber + 1);
+                        numB = Random.Range(minStartNumber, maxStartNumber + 1);
+                        if (maxStartNumber > minStartNumber && numB == numA) continue;
+                        if (!usedAnswers.Contains(numA))
+                        {
+                            usedAnswers.Add(numA);
+                            break;
+                        }
+                    }
+                    if (maxStartNumber > minStartNumber && numB == numA)
+                    {
+                        numB = (numA < maxStartNumber) ? numA + 1 : numA - 1;
+                    }
+
+                    seqNumbers = new int[] { numA, numB, numA, numB };
+                    expected = numA;
+                }
+                else
+                {
+                    int start = minStartNumber;
+                    int step = minStep;
+                    bool backwards = false;
+                    expected = start + 4 * step;
+
+                    int tries = 200;
+                    while (tries-- > 0)
+                    {
+                        step = Random.Range(minStep, maxStep + 1);
+                        backwards = allowBackwards && Random.value < 0.5f;
+
+                        if (backwards)
+                        {
+                            int minAllowedStart = Mathf.Max(minStartNumber, 4 * step);
+                            if (minAllowedStart > maxStartNumber)
+                            {
+                                backwards = false;
+                                start = Random.Range(minStartNumber, maxStartNumber + 1);
+                            }
+                            else
+                            {
+                                start = Random.Range(minAllowedStart, maxStartNumber + 1);
+                            }
+                        }
+                        else
+                        {
+                            start = Random.Range(minStartNumber, maxStartNumber + 1);
+                        }
+
+                        int delta = backwards ? -step : step;
+                        expected = start + 4 * delta;
+                        if (expected >= 0 && !usedAnswers.Contains(expected))
+                        {
+                            usedAnswers.Add(expected);
+                            break;
+                        }
+                    }
+
+                    int d = backwards ? -step : step;
+                    seqNumbers = new int[] { start, start + d, start + 2 * d, start + 3 * d };
+                }
+
+                Color[] seqColors = new Color[seqNumbers.Length];
+                for (int k = 0; k < seqNumbers.Length; k++)
+                {
+                    seqColors[k] = GetColorForNumber(seqNumbers[k]);
+                }
+                Color expectedColor = GetColorForNumber(expected);
+
+                GameObject slotGo = Instantiate(slotPrefab, slotsContainer);
+                slotGo.transform.localScale = Vector3.one;
+
+                SequenceSlot slot = slotGo.GetComponent<SequenceSlot>();
+                if (slot == null) slot = slotGo.AddComponent<SequenceSlot>();
+
+                slot.SetupNumber(seqNumbers, seqColors, expected, expectedColor, patternItemPrefab, OnSlotAnswered);
+                _slots.Add(slot);
+                answerValues.Add(expected);
+            }
+
+            Shuffle(answerValues);
+            foreach (int val in answerValues)
+            {
+                GameObject cardGo = Instantiate(answerCardPrefab, answersContainer);
+                cardGo.transform.localScale = Vector3.one;
+
+                SequenceAnswerCard card = cardGo.GetComponent<SequenceAnswerCard>();
+                if (card == null) card = cardGo.AddComponent<SequenceAnswerCard>();
+
+                card.SetupNumber(val);
+                _cards.Add(card);
+            }
+        }
+
+        private void BuildColorRound()
+        {
             var colorDeck = new List<int>();
-            var usedColorIndices = new HashSet<int>();
+            var answerUseCounts = new Dictionary<int, int>();
             var trayColorIndices = new List<int>();
             int lastIdxA = -1;
             int lastIdxB = -1;
 
-            // 2. Spawn ABAB pattern rows
             for (int s = 0; s < slotCount; s++)
             {
                 if (colorDeck.Count < 2)
                 {
-                    // Refill deck with all colors in colorPool, shuffled
                     colorDeck.Clear();
                     for (int c = 0; c < colorPool.Length; c++) colorDeck.Add(c);
                     Shuffle(colorDeck);
 
-                    // Avoid repeating the exact same pair as the previous row if possible
                     if (colorPool.Length >= 3 && (colorDeck[0] == lastIdxA || colorDeck[0] == lastIdxB))
                     {
                         int swapIdx = colorDeck.FindIndex(c => c != lastIdxA && c != lastIdxB);
@@ -149,7 +309,6 @@ namespace KidGame.Mechanics.Sequence
                 int idxA = colorDeck[0];
                 colorDeck.RemoveAt(0);
 
-                // Ensure idxB != idxA
                 int bPos = colorDeck.FindIndex(c => c != idxA);
                 if (bPos < 0)
                 {
@@ -167,13 +326,16 @@ namespace KidGame.Mechanics.Sequence
                 lastIdxA = idxA;
                 lastIdxB = idxB;
 
-                if (usedColorIndices.Add(idxA)) trayColorIndices.Add(idxA);
-                if (usedColorIndices.Add(idxB)) trayColorIndices.Add(idxB);
+                if (!answerUseCounts.ContainsKey(idxA))
+                {
+                    answerUseCounts[idxA] = 0;
+                    trayColorIndices.Add(idxA);
+                }
+                answerUseCounts[idxA]++;
 
                 Color colA = colorPool[idxA];
                 Color colB = colorPool[idxB];
 
-                // 4-item ABAB sequence: A, B, A, B -> next item is A
                 Color[] seqColors = new Color[] { colA, colB, colA, colB };
 
                 GameObject slotGo = Instantiate(slotPrefab, slotsContainer);
@@ -186,7 +348,6 @@ namespace KidGame.Mechanics.Sequence
                 _slots.Add(slot);
             }
 
-            // 3. Spawn exactly ONE reusable answer card per color used in this round (shuffled)
             Shuffle(trayColorIndices);
             foreach (int colorIdx in trayColorIndices)
             {
@@ -196,7 +357,7 @@ namespace KidGame.Mechanics.Sequence
                 SequenceAnswerCard card = cardGo.GetComponent<SequenceAnswerCard>();
                 if (card == null) card = cardGo.AddComponent<SequenceAnswerCard>();
 
-                card.Setup(colorIdx, colorPool[colorIdx]);
+                card.Setup(colorIdx, colorPool[colorIdx], answerUseCounts[colorIdx]);
                 _cards.Add(card);
             }
         }

@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
+using MPUIKIT;
 
 namespace KidGame.Interface
 {
@@ -17,8 +19,14 @@ namespace KidGame.Interface
         [Tooltip("Specific Outline components to tint with a random preset color.")]
         [SerializeField] private Outline[] specificOutlines;
 
-        [Tooltip("Image components to tint with a random preset color.")]
+        [Tooltip("Specific MPImage components whose OutlineColor should be tinted with a random preset color.")]
+        [SerializeField] private MPImage[] mpImageOutlines;
+
+        [Tooltip("Image (or MPImage) components whose fill color should be tinted with a random preset color.")]
         [SerializeField] private Image[] images;
+
+        [Tooltip("TextMeshPro text components whose color should be tinted with a random preset color.")]
+        [SerializeField] private TMP_Text[] texts;
 
         [Header("Color Preset Palette")]
         [Tooltip("List of preset colors to pick randomly from.")]
@@ -113,6 +121,15 @@ namespace KidGame.Interface
                                 outline.effectColor = targetColor;
                             }
                         }
+
+                        var foundMpImages = holder.GetComponentsInChildren<MPImage>(true);
+                        foreach (var mpImg in foundMpImages)
+                        {
+                            if (mpImg != null && mpImg.OutlineWidth > 0f)
+                            {
+                                mpImg.OutlineColor = targetColor;
+                            }
+                        }
                     }
                 }
             }
@@ -129,6 +146,18 @@ namespace KidGame.Interface
                 }
             }
 
+            // 2b. Tint specific MPImage outlines
+            if (mpImageOutlines != null)
+            {
+                foreach (var mpImg in mpImageOutlines)
+                {
+                    if (mpImg != null)
+                    {
+                        mpImg.OutlineColor = targetColor;
+                    }
+                }
+            }
+
             // 3. Tint images
             if (images != null)
             {
@@ -137,6 +166,18 @@ namespace KidGame.Interface
                     if (img != null)
                     {
                         img.color = targetColor;
+                    }
+                }
+            }
+
+            // 4. Tint texts
+            if (texts != null)
+            {
+                foreach (var txt in texts)
+                {
+                    if (txt != null)
+                    {
+                        txt.color = targetColor;
                     }
                 }
             }
@@ -203,6 +244,12 @@ namespace KidGame.Interface
                         {
                             if (outline != null) outline.effectColor = targetColor;
                         }
+
+                        var foundMpImages = holder.GetComponentsInChildren<MPImage>(true);
+                        foreach (var mpImg in foundMpImages)
+                        {
+                            if (mpImg != null && mpImg.OutlineWidth > 0f) mpImg.OutlineColor = targetColor;
+                        }
                     }
                 }
             }
@@ -212,6 +259,14 @@ namespace KidGame.Interface
                 foreach (var outline in specificOutlines)
                 {
                     if (outline != null) outline.effectColor = targetColor;
+                }
+            }
+
+            if (mpImageOutlines != null)
+            {
+                foreach (var mpImg in mpImageOutlines)
+                {
+                    if (mpImg != null) mpImg.OutlineColor = targetColor;
                 }
             }
 
