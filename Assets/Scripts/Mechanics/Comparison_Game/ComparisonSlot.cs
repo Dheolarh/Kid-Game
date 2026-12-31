@@ -20,7 +20,9 @@ namespace KidGame.Mechanics.Comparison
             GameObject plusPrefab, 
             GameObject dropZonePrefab,
             GameObject leftObjectPrefab = null,
-            GameObject rightObjectPrefab = null)
+            GameObject rightObjectPrefab = null,
+            Sprite leftSpriteOverride = null,
+            Sprite rightSpriteOverride = null)
         {
             _leftNumbers = leftNumbers;
             _rightNumbers = rightNumbers;
@@ -145,7 +147,7 @@ namespace KidGame.Mechanics.Comparison
                     for (int j = 0; j < leftNumbers[i]; j++)
                     {
                         var prefabToUse = leftObjectPrefab != null ? leftObjectPrefab : manager.LeftObjectPrefab;
-                        var obj = Instantiate(prefabToUse, leftContainer);
+                        var obj = ObjectCategoryThemeUtility.InstantiateItem(new ThemeObjectItem(prefabToUse, leftSpriteOverride), leftContainer);
 
                         var rt = obj.GetComponent<RectTransform>();
                         if (rt != null) rt.sizeDelta = new Vector2(itemSize, itemSize);
@@ -224,7 +226,7 @@ namespace KidGame.Mechanics.Comparison
                     for (int j = 0; j < rightNumbers[i]; j++)
                     {
                         var prefabToUse = rightObjectPrefab != null ? rightObjectPrefab : manager.RightObjectPrefab;
-                        var obj = Instantiate(prefabToUse, rightContainer);
+                        var obj = ObjectCategoryThemeUtility.InstantiateItem(new ThemeObjectItem(prefabToUse, rightSpriteOverride), rightContainer);
 
                         var rt = obj.GetComponent<RectTransform>();
                         if (rt != null) rt.sizeDelta = new Vector2(itemSize, itemSize);

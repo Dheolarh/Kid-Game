@@ -503,7 +503,7 @@ RectTransform:
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &2470551614401870166
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1290,7 +1290,67 @@ MonoBehaviour:
   spawnedObjectSize: {x: 150, y: 150}
   maxRandomTiltAngle: 15
   scatterPadding: 12
-  themes: []
+  themes:
+  - themeName: Fruits
+    sprites:
+    - {fileID: 21300000, guid: d61decad3c94be344a1642a12fdc89bc, type: 3}
+    - {fileID: 21300000, guid: d63e0bf21ef0be64887a83a2714c7dcb, type: 3}
+    - {fileID: 21300000, guid: cf52f50aa5c425c4b987d2c34e8658a5, type: 3}
+    - {fileID: 21300000, guid: 9921053e39aa0fe45aa492e80da39f37, type: 3}
+    - {fileID: 21300000, guid: 454b05c22cb733b4e8bed570554881ba, type: 3}
+    - {fileID: 21300000, guid: 22b710cab1945644b94dcce5a77aa2a6, type: 3}
+    - {fileID: 21300000, guid: 318fd022ee5731b47b6a42f31bbe1ab9, type: 3}
+    - {fileID: 21300000, guid: 56af1eee26ac0a34ab9b66636538ba87, type: 3}
+    - {fileID: 21300000, guid: 8e8c5566d2c65e5489819c3862345c1c, type: 3}
+  - themeName: Clothes
+    sprites:
+    - {fileID: 21300000, guid: c4f91a77728d618488a16605f7c8be11, type: 3}
+    - {fileID: -2413676576630051305, guid: ad9c8f59aab95cd4bba36975cb97d0ad, type: 3}
+    - {fileID: -4994162877243994751, guid: a0341f7a78bbbe5428e79e8e08e9bd2b, type: 3}
+    - {fileID: -7490180441346702064, guid: c832891911702f54fad039b639a0915c, type: 3}
+    - {fileID: 8934997731872540262, guid: b713fc154cfcac44b94dcc898381f8ea, type: 3}
+    - {fileID: 21300000, guid: 1e064a7f612fe674d8a4d97442c3cd08, type: 3}
+  - themeName: Animals
+    sprites:
+    - {fileID: 21300000, guid: cc9ed13231a90394995c2f5e65bc314e, type: 3}
+    - {fileID: 21300000, guid: dda6320f4dd227a4bab043a9fd767616, type: 3}
+    - {fileID: 21300000, guid: 60e21856d56feec48a15383cbdfc76dd, type: 3}
+    - {fileID: 21300000, guid: 7e66f9a84d3b5be438b4360e9680fcca, type: 3}
+    - {fileID: 21300000, guid: b9babf1364355784b8ef5cfb9226e410, type: 3}
+    - {fileID: 21300000, guid: 51cea85c19e06864f9dc2d13a440ad27, type: 3}
+    - {fileID: 21300000, guid: 41d677ac66f698d4180cdf358e651880, type: 3}
+    - {fileID: 21300000, guid: ae03a00696f197e459eb7020ef7db8bd, type: 3}
+  - themeName: Ocean
+    sprites:
+    - {fileID: 21300000, guid: b77d0ed794c102d47ab41faf5b2f1f8e, type: 3}
+    - {fileID: 21300000, guid: 4716249cd289c0d48a29143dff2730e2, type: 3}
+    - {fileID: 21300000, guid: 25138717afd707647a5faabf163ea2bd, type: 3}
+    - {fileID: 21300000, guid: c4d7db2729bf3214fbfb2892d8b41e5f, type: 3}
+    - {fileID: 21300000, guid: 6b74aca39d3c1c749a1fed7584e798ed, type: 3}
+    - {fileID: 21300000, guid: ace4a75fc85a0d443a6ea5f7cfdb0847, type: 3}
+    - {fileID: 21300000, guid: 69e9616c0f22bf04088b506b03fa598b, type: 3}
+    - {fileID: 21300000, guid: c0f0acb06a4b30140b0c6e3f1f7f45e4, type: 3}
+  - themeName: Kitchen
+    sprites:
+    - {fileID: 21300000, guid: a255e47a3efdcba499a93df8d402899f, type: 3}
+    - {fileID: 21300000, guid: 7ac75d6364458cc4dbcf8682e016e0ce, type: 3}
+    - {fileID: 21300000, guid: 75e9d47519e27c142a16a888fe50ebde, type: 3}
+    - {fileID: 21300000, guid: 7b660f37b9996c44f8e47d1d1ecec19c, type: 3}
+    - {fileID: 21300000, guid: 604bba7f0b4d9e34489992a5a5f02d36, type: 3}
+    - {fileID: 21300000, guid: 3505026784b17f2469038bb76f617f2e, type: 3}
+    - {fileID: 21300000, guid: 61d77fcabcccf6849be61f9eb4d5ad86, type: 3}
+    - {fileID: 21300000, guid: 2dbc19052529c764e9ea635b883df4f4, type: 3}
+  - themeName: Vehicles
+    sprites:
+    - {fileID: 21300000, guid: 4b38d3d9b4567f649a8f6ae0fea4968b, type: 3}
+    - {fileID: 21300000, guid: cffef1c5e47ca3441b384fb323f3b9a4, type: 3}
+    - {fileID: 21300000, guid: f03e132295eefbc4f8a4e7d9721d3799, type: 3}
+    - {fileID: 21300000, guid: 1d5dc76092835864081fbf4b7368b5b0, type: 3}
+    - {fileID: 21300000, guid: eb461efd4d779824d9b1f93c480d3093, type: 3}
+    - {fileID: 21300000, guid: b3b2645e8613da8469279371f7a5c9ac, type: 3}
+    - {fileID: 21300000, guid: da12f468474d03144acf27544790a786, type: 3}
+    - {fileID: 21300000, guid: 859d3964bd0c1cc47a90469d63401401, type: 3}
+    - {fileID: 21300000, guid: 5aa2fe2e1184bc040a260bf14ae00772, type: 3}
 --- !u!1 &3596436756673345255
 GameObject:
   m_ObjectHideFlags: 0
@@ -2123,7 +2183,7 @@ RectTransform:
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 1, y: 0.5}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &891748177678675544
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -699,6 +699,7 @@ MonoBehaviour:
   minPerGrid: 2
   maxPerGrid: 4
   diceMode: 0
+  diceSprites: []
   dicePrefabs:
   - {fileID: 8808816603790564008, guid: 6786cb17a9f92be4eb123a20c736e188, type: 3}
   - {fileID: 7563703363003997850, guid: 28dd085f9eb81b44d878333061a1ce2d, type: 3}
@@ -707,6 +708,7 @@ MonoBehaviour:
   - {fileID: 1368593724142903760, guid: c2d0f84bfcf22b4499ad25995b1ac618, type: 3}
   - {fileID: 3367613641970480418, guid: 6354bfdf010dc3948bb58b2794ed7b24, type: 3}
   fingerMode: 0
+  fingerSprites: []
   fingerPrefabs:
   - {fileID: 1754457653367136570, guid: 0a06f852da41a6844bb83fac206594df, type: 3}
   - {fileID: 7676941270255337821, guid: ebcc882d6f589844d8c446fc9d5eff7d, type: 3}
@@ -726,9 +728,12 @@ MonoBehaviour:
   minusSymbolPrefab: {fileID: 6795115600264422940, guid: e76ea14058fdfef42ac851d42a5d10ce, type: 3}
   equalsSymbolPrefab: {fileID: 6795115600264422940, guid: d5fabbbb8d8307d42bdacab00e7c7da5, type: 3}
   minusOperatorSprite: {fileID: -8101319505988366335, guid: 4dcfadaa8b68cbf46ac927b8878c5fc1, type: 3}
+  defaultObjectTemplatePrefab: {fileID: 8910757150115945586, guid: 82c2a1725da25c24fb00724f5b35d632, type: 3}
   themes:
   - themeName: Animals
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: 98b3938581d250f4cb40ca8bcc40d70e, type: 3}
     - {fileID: 8910757150115945586, guid: 4f42eeeea9cfcc749a5bc241dd451394, type: 3}
@@ -740,6 +745,8 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: 7c18bb56556814f4d863c1e575860993, type: 3}
   - themeName: Vehicles
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: a6e9bd0bf4b34c64984c6e8d0da8ed0a, type: 3}
     - {fileID: 8910757150115945586, guid: d549244daf15d3c489be6254261f5933, type: 3}
@@ -751,6 +758,8 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: c1f51237984d16046ae67fb2786ee849, type: 3}
   - themeName: Kitchen
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: 3eb3205b669d18f42a60ecd55e0c4263, type: 3}
     - {fileID: 8910757150115945586, guid: 11f0cb522d5aac94cb4471aef951ca9f, type: 3}
@@ -762,6 +771,8 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: b41f2eecc03755549bcf66d211bef4b1, type: 3}
   - themeName: Ocean
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: d2e5d0a68f16431409d74b1ade19460b, type: 3}
     - {fileID: 8910757150115945586, guid: cb00c7e44f65e2849a928cdb1b83027b, type: 3}
@@ -773,6 +784,8 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: 33d7341c696be6a4d8942b6e33ce155a, type: 3}
   - themeName: Shapes
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: f70584757ea8d99458ecb86402f71ea8, type: 3}
     - {fileID: 8910757150115945586, guid: 76310ddf003c3fc4ab19c9472c430aca, type: 3}
@@ -782,6 +795,8 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: 96c61e610007fb24da8441ce3d1e0427, type: 3}
   - themeName: Clothes
     isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites: []
     prefabs:
     - {fileID: 8910757150115945586, guid: 1b2bff99719974b4984d066cc0fc63ec, type: 3}
     - {fileID: 8910757150115945586, guid: 0e80f67e96fa2724fb7e31cb67d51757, type: 3}
@@ -789,6 +804,20 @@ MonoBehaviour:
     - {fileID: 8910757150115945586, guid: 13585580a30fee94ba88c5d658b277e0, type: 3}
     - {fileID: 8910757150115945586, guid: a66b7c1b35b41dd46b4c79f877ed5efd, type: 3}
     - {fileID: 8910757150115945586, guid: 5e25b73ca8b7b4c47821e574d2e3850b, type: 3}
+  - themeName: Fruits
+    isEnabled: 0
+    templatePrefab: {fileID: 0}
+    sprites:
+    - {fileID: 21300000, guid: d61decad3c94be344a1642a12fdc89bc, type: 3}
+    - {fileID: 21300000, guid: d63e0bf21ef0be64887a83a2714c7dcb, type: 3}
+    - {fileID: 21300000, guid: cf52f50aa5c425c4b987d2c34e8658a5, type: 3}
+    - {fileID: 21300000, guid: 9921053e39aa0fe45aa492e80da39f37, type: 3}
+    - {fileID: 21300000, guid: 454b05c22cb733b4e8bed570554881ba, type: 3}
+    - {fileID: 21300000, guid: 22b710cab1945644b94dcce5a77aa2a6, type: 3}
+    - {fileID: 21300000, guid: 318fd022ee5731b47b6a42f31bbe1ab9, type: 3}
+    - {fileID: 21300000, guid: 56af1eee26ac0a34ab9b66636538ba87, type: 3}
+    - {fileID: 21300000, guid: 8e8c5566d2c65e5489819c3862345c1c, type: 3}
+    prefabs: []
 --- !u!114 &7063102546891878916
 MonoBehaviour:
   m_ObjectHideFlags: 0

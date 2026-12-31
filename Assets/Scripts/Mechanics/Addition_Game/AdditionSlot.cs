@@ -95,7 +95,9 @@ namespace KidGame.Mechanics.Addition
         public void Setup(GameObject leftPrefab,  int leftCount,
                           GameObject rightPrefab, int rightCount,
                           AdditionGameManager manager,
-                          bool isSubtraction = false)
+                          bool isSubtraction = false,
+                          Sprite leftSpriteOverride = null,
+                          Sprite rightSpriteOverride = null)
         {
             CorrectSum = isSubtraction ? (leftCount - rightCount) : (leftCount + rightCount);
             ApplyOperatorVisual(isSubtraction, manager);
@@ -104,7 +106,7 @@ namespace KidGame.Mechanics.Addition
 
             for (int i = 0; i < leftCount; i++)
             {
-                var obj = Instantiate(leftPrefab, ActualLeftGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(new ThemeObjectItem(leftPrefab, leftSpriteOverride), ActualLeftGrid);
                 ForceSize(obj, 100f);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
@@ -113,7 +115,7 @@ namespace KidGame.Mechanics.Addition
 
             for (int i = 0; i < rightCount; i++)
             {
-                var obj = Instantiate(rightPrefab, ActualRightGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(new ThemeObjectItem(rightPrefab, rightSpriteOverride), ActualRightGrid);
                 ForceSize(obj, 100f);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
@@ -164,12 +166,35 @@ namespace KidGame.Mechanics.Addition
                           AdditionGameManager manager,
                           bool isSubtraction = false)
         {
+            var leftItems = new List<ThemeObjectItem>(leftDicePrefabs != null ? leftDicePrefabs.Count : 0);
+            if (leftDicePrefabs != null)
+            {
+                foreach (var p in leftDicePrefabs) leftItems.Add(new ThemeObjectItem(p, null));
+            }
+            var rightItems = new List<ThemeObjectItem>(rightDicePrefabs != null ? rightDicePrefabs.Count : 0);
+            if (rightDicePrefabs != null)
+            {
+                foreach (var p in rightDicePrefabs) rightItems.Add(new ThemeObjectItem(p, null));
+            }
+            Setup(leftItems, rightItems, leftValues, rightValues, leftSum, rightSum, manager, isSubtraction, false);
+        }
+
+        public void Setup(List<ThemeObjectItem> leftItems,
+                          List<ThemeObjectItem> rightItems,
+                          List<int> leftValues,
+                          List<int> rightValues,
+                          int leftSum, int rightSum,
+                          AdditionGameManager manager,
+                          bool isSubtraction = false,
+                          bool isFingerMode = false)
+        {
             CorrectSum = isSubtraction ? (leftSum - rightSum) : (leftSum + rightSum);
             ApplyOperatorVisual(isSubtraction, manager);
-            bool isFinger = (leftDicePrefabs != null && leftDicePrefabs.Count > 0 && leftDicePrefabs[0] != null &&
-                             leftDicePrefabs[0].name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0) ||
-                            (rightDicePrefabs != null && rightDicePrefabs.Count > 0 && rightDicePrefabs[0] != null &&
-                             rightDicePrefabs[0].name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            bool isFinger = isFingerMode ||
+                            (leftItems != null && leftItems.Count > 0 && leftItems[0].prefab != null &&
+                             leftItems[0].prefab.name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (rightItems != null && rightItems.Count > 0 && rightItems[0].prefab != null &&
+                             rightItems[0].prefab.name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0);
 
             float cellWidth = isFinger ? 135f : 160f;
             float cellHeight = isFinger ? 210f : 160f;
@@ -177,18 +202,18 @@ namespace KidGame.Mechanics.Addition
             ConfigureGrid(ActualLeftGrid, cellWidth, cellHeight);
             ConfigureGrid(ActualRightGrid, cellWidth, cellHeight);
 
-            for (int i = 0; i < leftDicePrefabs.Count; i++)
+            for (int i = 0; i < leftItems.Count; i++)
             {
-                var obj = Instantiate(leftDicePrefabs[i], ActualLeftGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(leftItems[i], ActualLeftGrid);
                 ForceSize(obj, cellWidth, cellHeight);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
                 countingObj.SetCountValue(0);
             }
 
-            for (int i = 0; i < rightDicePrefabs.Count; i++)
+            for (int i = 0; i < rightItems.Count; i++)
             {
-                var obj = Instantiate(rightDicePrefabs[i], ActualRightGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(rightItems[i], ActualRightGrid);
                 ForceSize(obj, cellWidth, cellHeight);
                 var countingObj = obj.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = obj.AddComponent<CountingObject>();
@@ -214,12 +239,12 @@ namespace KidGame.Mechanics.Addition
                 bool rightOk = rightDropZone == null || !rightDropZone.gameObject.activeSelf || rightDropZone.IsAnswered;
                 return leftOk && rightOk;
             });
-            _leftCount = leftDicePrefabs.Count;
-            _rightCount = rightDicePrefabs.Count;
+            _leftCount = leftItems.Count;
+            _rightCount = rightItems.Count;
             _countAddMode = countAddMode;
             _isSetup = true;
 
-            AdjustHeights(leftDicePrefabs.Count, rightDicePrefabs.Count, countAddMode);
+            AdjustHeights(leftItems.Count, rightItems.Count, countAddMode);
         }
 
         private void CheckAllAnswers(AdditionGameManager manager)

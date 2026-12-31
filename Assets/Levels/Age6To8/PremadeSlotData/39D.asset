@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc57d2cf74e79e3408ae6d1b31612711, type: 3}
+  m_Name: 39D
+  m_EditorClassIdentifier: Assembly-CSharp::KidGame.Interface.PremadeSlotData
+  layoutName: 39D
+  templatePrefab: {fileID: 0}
+  colorizeTextInsteadOfBox: 0
+  rows:
+  - rowName: Row 1
+    boxes:
+    - value: 275
+      isAnswerBox: 1
+      showHint: 1
+    - value: 276
+      isAnswerBox: 1
+      showHint: 0
+    - value: 277
+      isAnswerBox: 1
+      showHint: 1
+    - value: 278
+      isAnswerBox: 1
+      showHint: 0
+    - value: 279
+      isAnswerBox: 1
+      showHint: 0
+    - value: 280
+      isAnswerBox: 1
+      showHint: 0
+    - value: 281
+      isAnswerBox: 1
+      showHint: 1
+    - value: 282
+      isAnswerBox: 1
+      showHint: 0
+    - value: 283
+      isAnswerBox: 1
+      showHint: 0
+    - value: 284
+      isAnswerBox: 1
+      showHint: 0
+  - rowName: Row 2
+    boxes:
+    - value: 285
+      isAnswerBox: 1
+      showHint: 1
+    - value: 286
+      isAnswerBox: 1
+      showHint: 0
+    - value: 287
+      isAnswerBox: 1
+      showHint: 0
+    - value: 288
+      isAnswerBox: 1
+      showHint: 0
+    - value: 289
+      isAnswerBox: 1
+      showHint: 1
+    - value: 290
+      isAnswerBox: 1
+      showHint: 0
+    - value: 291
+      isAnswerBox: 1
+      showHint: 0
+    - value: 292
+      isAnswerBox: 1
+      showHint: 0
+    - value: 293
+      isAnswerBox: 1
+      showHint: 0
+    - value: 294
+      isAnswerBox: 1
+      showHint: 0

@@ -166,28 +166,51 @@ namespace KidGame.Mechanics.NumberRecall
                     newRow.boxes.Add(newEntry);
                 }
 
-                // Disable any unused physical boxes in this row
+                // Keep unused physical boxes active as invisible layout placeholders so remaining boxes don't shift
                 for (int b = dataRow.boxes.Count; b < existingPhysicalBoxes.Count; b++)
                 {
                     if (existingPhysicalBoxes[b] != null && existingPhysicalBoxes[b].boxObject != null)
                     {
-                        existingPhysicalBoxes[b].boxObject.SetActive(false);
+                        HideBoxVisualsKeepLayout(existingPhysicalBoxes[b].boxObject);
                     }
                 }
 
                 configuredRows.Add(newRow);
             }
 
-            // Disable any unused physical rows beyond slotData.rows.Count
+            // Keep unused physical rows active as invisible layout placeholders so Row 1 stays at the top
             for (int r = slotData.rows.Count; r < rows.Count; r++)
             {
                 if (rows[r] != null && rows[r].rowObject != null)
                 {
-                    rows[r].rowObject.SetActive(false);
+                    rows[r].rowObject.SetActive(true);
+                    HideBoxVisualsKeepLayout(rows[r].rowObject);
                 }
             }
 
             rows = configuredRows;
+        }
+
+        private static void HideBoxVisualsKeepLayout(GameObject go)
+        {
+            if (go == null) return;
+            go.SetActive(true);
+
+            var graphics = go.GetComponentsInChildren<Graphic>(true);
+            foreach (var g in graphics)
+            {
+                if (g != null)
+                {
+                    g.enabled = false;
+                    g.raycastTarget = false;
+                }
+            }
+
+            var dropZones = go.GetComponentsInChildren<AnswerDropZone>(true);
+            foreach (var dz in dropZones)
+            {
+                if (dz != null) dz.enabled = false;
+            }
         }
 
         /// <summary>

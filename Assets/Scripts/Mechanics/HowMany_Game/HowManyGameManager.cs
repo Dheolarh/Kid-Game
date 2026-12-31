@@ -234,9 +234,9 @@ namespace KidGame.Mechanics.HowMany
             float jitterX = Mathf.Max(0f, (cellW - spawnedObjectSize.x) * 0.45f);
             float jitterY = Mathf.Max(0f, (cellH - spawnedObjectSize.y) * 0.45f);
 
-            Vector2 rectCenter = containerRt != null ? containerRt.rect.center : Vector2.zero;
-            float startX = rectCenter.x - (areaWidth - scatterPadding * 2f) * 0.5f + cellW * 0.5f;
-            float startY = rectCenter.y + (areaHeight - scatterPadding * 2f) * 0.5f - cellH * 0.5f;
+            // Child anchors are (0.5, 0.5) = geometric center of Content, so positions are relative to (0, 0) regardless of Content's pivot
+            float startX = -(areaWidth - scatterPadding * 2f) * 0.5f + cellW * 0.5f;
+            float startY = (areaHeight - scatterPadding * 2f) * 0.5f - cellH * 0.5f;
 
             var cellPositions = new List<Vector2>(cols * rows);
             for (int r = 0; r < rows; r++)
@@ -280,6 +280,13 @@ namespace KidGame.Mechanics.HowMany
                 var countingObj = objGo.GetComponent<CountingObject>();
                 if (countingObj == null) countingObj = objGo.AddComponent<CountingObject>();
                 countingObj.SetCountValue(0);
+            }
+
+            var objectsScroll = objectsContainer.GetComponentInParent<ScrollRect>();
+            if (objectsScroll != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                objectsScroll.verticalNormalizedPosition = 1f;
             }
 
             // 4. Spawn target slots into Slots Area

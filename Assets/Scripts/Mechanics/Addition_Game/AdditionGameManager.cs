@@ -45,13 +45,17 @@ namespace KidGame.Mechanics.Addition
         [Header("Dice Mode")]
         [Tooltip("If true, spawns dice prefabs for counting instead of regular prefabs.")]
         [SerializeField] private bool diceMode;
-        [Tooltip("Dice prefabs for face values 1 to 6 (index 0 = face 1, index 1 = face 2, ..., index 5 = face 6).")]
+        [Tooltip("Dice sprites for face values 1 to 6 (used with Default Object Template Prefab).")]
+        [SerializeField] private Sprite[] diceSprites;
+        [Tooltip("Legacy dice prefabs for face values 1 to 6 (used if Dice Sprites is empty).")]
         [SerializeField] private GameObject[] dicePrefabs;
 
         [Header("Fingers Mode")]
         [Tooltip("If true, spawns finger prefabs for counting.")]
         [SerializeField] private bool fingerMode;
-        [Tooltip("Finger prefabs for values 1 to 5 (index 0 = 1 finger, ..., index 4 = 5 fingers).")]
+        [Tooltip("Finger sprites for values 1 to 5 (used with Default Object Template Prefab).")]
+        [SerializeField] private Sprite[] fingerSprites;
+        [Tooltip("Legacy finger prefabs for values 1 to 5 (used if Finger Sprites is empty).")]
         [SerializeField] private GameObject[] fingerPrefabs;
 
         [Header("Mode Configuration")]
@@ -106,7 +110,9 @@ namespace KidGame.Mechanics.Addition
         public Color GetColorForIndex(int idx) => Palette[idx % Palette.Length];
 
         [Header("Object Category Themes")]
-        [Tooltip("Define themed collections of object prefabs (e.g., Ocean, Animals). Enable one to restrict spawning to that collection.")]
+        [Tooltip("Optional single template prefab (with an Image) used when a theme uses Sprites instead of Prefabs.")]
+        [SerializeField] private GameObject defaultObjectTemplatePrefab;
+        [Tooltip("Define themed collections of object prefabs or sprites (e.g., Ocean, Animals). Enable one to restrict spawning to that collection.")]
         [SerializeField] private List<ObjectCategoryTheme> themes;
 
 
@@ -205,50 +211,25 @@ namespace KidGame.Mechanics.Addition
 
         public void GenerateRound()
         {
-            var activePrefabs = GetActiveThemePrefabs();
-            if (activePrefabs == null || activePrefabs.Length == 0)
-            {
-                activePrefabs = objectCategoryPrefabs;
-            }
+            var activeItems = ObjectCategoryThemeUtility.ResolveItems(themes, objectCategoryPrefabs, defaultObjectTemplatePrefab);
 
             // ── Validate required Inspector references ────────────────────────
+            ThemeObjectItem[] indexedItems = null;
             if (diceMode)
             {
-                if (dicePrefabs == null || dicePrefabs.Length != 6)
-                {
-                    Debug.LogError("[AdditionGame] Dice Mode is enabled, but Dice Prefabs array does not have exactly 6 elements.");
+                if (!ObjectCategoryThemeUtility.TryResolveIndexedItems(diceSprites, dicePrefabs, defaultObjectTemplatePrefab, 6, "Dice", "[AdditionGame]", out indexedItems))
                     return;
-                }
-                for (int i = 0; i < 6; i++)
-                {
-                    if (dicePrefabs[i] == null)
-                    {
-                        Debug.LogError($"[AdditionGame] Dice Prefab at index {i} is not assigned.");
-                        return;
-                    }
-                }
             }
             else if (fingerMode)
             {
-                if (fingerPrefabs == null || fingerPrefabs.Length != 5)
-                {
-                    Debug.LogError("[AdditionGame] Finger Mode is enabled, but Finger Prefabs array does not have exactly 5 elements.");
+                if (!ObjectCategoryThemeUtility.TryResolveIndexedItems(fingerSprites, fingerPrefabs, defaultObjectTemplatePrefab, 5, "Finger", "[AdditionGame]", out indexedItems))
                     return;
-                }
-                for (int i = 0; i < 5; i++)
-                {
-                    if (fingerPrefabs[i] == null)
-                    {
-                        Debug.LogError($"[AdditionGame] Finger Prefab at index {i} is not assigned.");
-                        return;
-                    }
-                }
             }
             else
             {
-                if (activePrefabs == null || activePrefabs.Length == 0)
+                if (activeItems == null || activeItems.Count == 0)
                 {
-                    Debug.LogError("[AdditionGame] No object prefabs available. Assign default category prefabs or enable an object category theme.");
+                    Debug.LogError("[AdditionGame] No object prefabs or sprites available. Assign default category prefabs or enable an object category theme.");
                     return;
                 }
             }
@@ -304,7 +285,7 @@ namespace KidGame.Mechanics.Addition
                 slotIsSubtraction.Add(isSub);
             }
 
-            var slotData = new List<(List<GameObject> leftPrefabs, List<GameObject> rightPrefabs, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
+            var slotData = new List<(List<ThemeObjectItem> leftItems, List<ThemeObjectItem> rightItems, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
             List<(int left, int right)> normalPairs = null;
             var equations = new List<List<int>>();
 
@@ -364,18 +345,18 @@ namespace KidGame.Mechanics.Addition
                     sums.Add(isSub ? (pair.leftSum - pair.rightSum) : (pair.leftSum + pair.rightSum));
                 }
 
-                slotData = new List<(List<GameObject> leftPrefabs, List<GameObject> rightPrefabs, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
+                slotData = new List<(List<ThemeObjectItem> leftItems, List<ThemeObjectItem> rightItems, List<int> leftValues, List<int> rightValues, int leftSum, int rightSum)>();
                 foreach (var pair in rawPairs)
                 {
-                    var leftPrefabs = new List<GameObject>();
+                    var leftItems = new List<ThemeObjectItem>();
                     foreach (var val in pair.leftValues)
-                        leftPrefabs.Add(diceMode ? dicePrefabs[val - 1] : fingerPrefabs[val - 1]);
+                        leftItems.Add(indexedItems[val - 1]);
 
-                    var rightPrefabs = new List<GameObject>();
+                    var rightItems = new List<ThemeObjectItem>();
                     foreach (var val in pair.rightValues)
-                        rightPrefabs.Add(diceMode ? dicePrefabs[val - 1] : fingerPrefabs[val - 1]);
+                        rightItems.Add(indexedItems[val - 1]);
 
-                    slotData.Add((leftPrefabs, rightPrefabs, pair.leftValues, pair.rightValues, pair.leftSum, pair.rightSum));
+                    slotData.Add((leftItems, rightItems, pair.leftValues, pair.rightValues, pair.leftSum, pair.rightSum));
                 }
             }
             else
@@ -441,13 +422,8 @@ namespace KidGame.Mechanics.Addition
                     var slot = go.GetComponent<MinusCountSlot>();
                     if (slot == null) slot = go.AddComponent<MinusCountSlot>();
 
-                    var chosenPrefab = activePrefabs[Random.Range(0, activePrefabs.Length)];
-                    Sprite objSprite = null;
-                    if (chosenPrefab != null)
-                    {
-                        var img = chosenPrefab.GetComponentInChildren<Image>(true);
-                        if (img != null) objSprite = img.sprite;
-                    }
+                    var chosenItem = activeItems[Random.Range(0, activeItems.Count)];
+                    Sprite objSprite = ObjectCategoryThemeUtility.ExtractSprite(chosenItem);
 
                     slot.Setup(objSprite, normalPairs[i].left, normalPairs[i].right, minusCountItemPrefab, this);
                     _slots.Add(slot);
@@ -464,19 +440,19 @@ namespace KidGame.Mechanics.Addition
                     if (diceMode || fingerMode)
                     {
                         var data = slotData[i];
-                        slot.Setup(data.leftPrefabs, data.rightPrefabs, data.leftValues, data.rightValues, data.leftSum, data.rightSum, this, isSub);
+                        slot.Setup(data.leftItems, data.rightItems, data.leftValues, data.rightValues, data.leftSum, data.rightSum, this, isSub, fingerMode);
                     }
                     else
                     {
                         // Pick categories for this slot row; subtraction uses the same object type on both sides
-                        var catOrder = Enumerable.Range(0, activePrefabs.Length).ToList();
+                        var catOrder = Enumerable.Range(0, activeItems.Count).ToList();
                         Shuffle(catOrder);
-                        var leftPrefab  = activePrefabs[catOrder[0]];
-                        var rightPrefab = isSub ? leftPrefab : activePrefabs[catOrder.Count > 1 ? catOrder[1] : catOrder[0]];
+                        var leftItem  = activeItems[catOrder[0]];
+                        var rightItem = isSub ? leftItem : activeItems[catOrder.Count > 1 ? catOrder[1] : catOrder[0]];
 
-                        slot.Setup(leftPrefab,  normalPairs[i].left,
-                                   rightPrefab, normalPairs[i].right,
-                                   this, isSub);
+                        slot.Setup(leftItem.prefab,  normalPairs[i].left,
+                                   rightItem.prefab, normalPairs[i].right,
+                                   this, isSub, leftItem.spriteOverride, rightItem.spriteOverride);
                     }
                     _slots.Add(slot);
                 }

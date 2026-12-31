@@ -209,6 +209,12 @@ namespace KidGame.Editor
                 }
                 GUI.enabled = true;
 
+                if (GUILayout.Button("Duplicate", GUILayout.Width(75)))
+                {
+                    _pages.Insert(i + 1, ClonePageData(page));
+                    break;
+                }
+
                 if (GUILayout.Button("Delete Page", GUILayout.Width(90)))
                 {
                     _pages.RemoveAt(i);
@@ -553,6 +559,32 @@ namespace KidGame.Editor
                                 page.crosswordWords.Add("");
                             }
                             break;
+
+                        case GameType.Spelling:
+                            page.spellingMinNumber = EditorGUILayout.IntField("Min Number", page.spellingMinNumber);
+                            page.spellingMaxNumber = EditorGUILayout.IntField("Max Number", Mathf.Max(page.spellingMinNumber, page.spellingMaxNumber));
+                            page.spellingQuestionCount = EditorGUILayout.IntSlider("Questions (Random Mode)", page.spellingQuestionCount, 1, 10);
+                            page.spellingHintMode = EditorGUILayout.Toggle("Hint Mode (Faded Answer)", page.spellingHintMode);
+
+                            GUILayout.Space(4);
+                            GUILayout.Label("Custom Numbers (Optional, overrides random):", EditorStyles.miniBoldLabel);
+                            if (page.spellingCustomNumbers == null) page.spellingCustomNumbers = new List<int>();
+                            for (int s = 0; s < page.spellingCustomNumbers.Count; s++)
+                            {
+                                GUILayout.BeginHorizontal();
+                                page.spellingCustomNumbers[s] = EditorGUILayout.IntField($"Number {s + 1}", page.spellingCustomNumbers[s]);
+                                if (GUILayout.Button("X", GUILayout.Width(25)))
+                                {
+                                    page.spellingCustomNumbers.RemoveAt(s);
+                                    break;
+                                }
+                                GUILayout.EndHorizontal();
+                            }
+                            if (GUILayout.Button("Add Number", GUILayout.Width(100)))
+                            {
+                                page.spellingCustomNumbers.Add(1);
+                            }
+                            break;
                     }
                 }
 
@@ -715,91 +747,103 @@ namespace KidGame.Editor
             
             foreach (var page in source.pages)
             {
-                PageData copy = new PageData
-                {
-                    gameType = page.gameType,
-                    overrideLevelPremade = page.overrideLevelPremade,
-                    dialogueLines = CopyDialogueLines(page.dialogueLines),
-                    completionDialogueLines = CopyDialogueLines(page.completionDialogueLines),
-                    countingSlotCount = page.countingSlotCount,
-                    countingMinCount = page.countingMinCount,
-                    countingMaxCount = page.countingMaxCount,
-                    countingDiceMode = page.countingDiceMode,
-                    countingFingerMode = page.countingFingerMode,
-                    countingActiveThemeName = page.countingActiveThemeName,
-                    additionOperation = page.additionOperation,
-                    additionSlotCount = page.additionSlotCount,
-                    additionMinPerGrid = page.additionMinPerGrid,
-                    additionMaxPerGrid = page.additionMaxPerGrid,
-                    additionDiceMode = page.additionDiceMode,
-                    additionFingerMode = page.additionFingerMode,
-                    additionCountAddMode = page.additionCountAddMode,
-                    additionMinusCountMode = page.additionMinusCountMode,
-                    additionNumbersOnlyMode = page.additionNumbersOnlyMode,
-                    additionMinOperandCount = page.additionMinOperandCount,
-                    additionMaxOperandCount = page.additionMaxOperandCount,
-                    additionMinNumberValue = page.additionMinNumberValue,
-                    additionMaxNumberValue = page.additionMaxNumberValue,
-                    additionActiveThemeName = page.additionActiveThemeName,
-                    comparisonSlotCount = page.comparisonSlotCount,
-                    comparisonMinVal = page.comparisonMinVal,
-                    comparisonMaxVal = page.comparisonMaxVal,
-                    comparisonMixAdditionEquations = page.comparisonMixAdditionEquations,
-                    comparisonNumbersOnlyMode = page.comparisonNumbersOnlyMode,
-                    comparisonActiveThemeName = page.comparisonActiveThemeName,
-                    matchingLeftVariant = page.matchingLeftVariant,
-                    matchingRightVariant = page.matchingRightVariant,
-                    matchingSlotCount = page.matchingSlotCount,
-                    matchingMinVal = page.matchingMinVal,
-                    matchingMaxVal = page.matchingMaxVal,
-                    matchingShuffleLeftColumn = page.matchingShuffleLeftColumn,
-                    matchingObjectSlotPrefab = page.matchingObjectSlotPrefab,
-                    recallSlotCount = page.recallSlotCount,
-                    recallMinSequenceLength = page.recallMinSequenceLength,
-                    recallMaxSequenceLength = page.recallMaxSequenceLength,
-                    recallMinStartValue = page.recallMinStartValue,
-                    recallMaxStartValue = page.recallMaxStartValue,
-                    recallStep = page.recallStep,
-                    recallCountBackwards = page.recallCountBackwards,
-                    recallMinConsecutiveRevealed = page.recallMinConsecutiveRevealed,
-                    recallMaxConsecutiveRevealed = page.recallMaxConsecutiveRevealed,
-                    recallMinConsecutiveHidden = page.recallMinConsecutiveHidden,
-                    recallMaxConsecutiveHidden = page.recallMaxConsecutiveHidden,
-                    recallIsLearningMode = page.recallIsLearningMode,
-                    recallIsSequenceFillMode = page.recallIsSequenceFillMode,
-                    recallColorizeTextInsteadOfBox = page.recallColorizeTextInsteadOfBox,
-                    recallScaleDownCardOnDrag = page.recallScaleDownCardOnDrag,
-                    tracingSpellModeActive = page.tracingSpellModeActive,
-                    tracingIsLearningMode = page.tracingIsLearningMode,
-                    tracingCustomSpawnCount = page.tracingCustomSpawnCount,
-                    tracingValuesToTrace = page.tracingValuesToTrace != null ? new List<string>(page.tracingValuesToTrace) : new List<string>(),
-                    customGamePrefab = page.customGamePrefab,
-                    howManySlotCount = page.howManySlotCount,
-                    howManyMinCount = page.howManyMinCount,
-                    howManyMaxCount = page.howManyMaxCount,
-                    howManyDistractorCount = page.howManyDistractorCount,
-                    howManyActiveThemeName = page.howManyActiveThemeName,
-                    sequenceNumberMode = page.sequenceNumberMode,
-                    sequenceNumberRepeatMode = page.sequenceNumberRepeatMode,
-                    sequenceSlotCount = page.sequenceSlotCount,
-                    sequenceColorCount = page.sequenceColorCount,
-                    sequenceMinStart = page.sequenceMinStart,
-                    sequenceMaxStart = page.sequenceMaxStart,
-                    sequenceMinStep = page.sequenceMinStep,
-                    sequenceMaxStep = page.sequenceMaxStep,
-                    sequenceAllowBackwards = page.sequenceAllowBackwards,
-                    crosswordWords = page.crosswordWords != null ? new List<string>(page.crosswordWords) : new List<string>(),
-                    crosswordGridRows = page.crosswordGridRows,
-                    crosswordGridColumns = page.crosswordGridColumns,
-                    crosswordAllowDiagonals = page.crosswordAllowDiagonals,
-                    crosswordAllowBackwards = page.crosswordAllowBackwards,
-                    countingPremadeSlotPrefab = page.countingPremadeSlotPrefab,
-                    countingPremadeSlotData = page.countingPremadeSlotData,
-                    recallPremadeSlotPrefab = page.recallPremadeSlotPrefab,
-                    recallPremadeSlotData = page.recallPremadeSlotData
-                };
-                _pages.Add(copy);
+                _pages.Add(ClonePageData(page));
             }
+        }
+
+        private PageData ClonePageData(PageData page)
+        {
+            if (page == null) return new PageData();
+            return new PageData
+            {
+                gameType = page.gameType,
+                overrideLevelPremade = page.overrideLevelPremade,
+                dialogueLines = CopyDialogueLines(page.dialogueLines),
+                completionDialogueLines = CopyDialogueLines(page.completionDialogueLines),
+                countingSlotCount = page.countingSlotCount,
+                countingMinCount = page.countingMinCount,
+                countingMaxCount = page.countingMaxCount,
+                countingDiceMode = page.countingDiceMode,
+                countingFingerMode = page.countingFingerMode,
+                countingActiveThemeName = page.countingActiveThemeName,
+                additionOperation = page.additionOperation,
+                additionSlotCount = page.additionSlotCount,
+                additionMinPerGrid = page.additionMinPerGrid,
+                additionMaxPerGrid = page.additionMaxPerGrid,
+                additionDiceMode = page.additionDiceMode,
+                additionFingerMode = page.additionFingerMode,
+                additionCountAddMode = page.additionCountAddMode,
+                additionMinusCountMode = page.additionMinusCountMode,
+                additionNumbersOnlyMode = page.additionNumbersOnlyMode,
+                additionMinOperandCount = page.additionMinOperandCount,
+                additionMaxOperandCount = page.additionMaxOperandCount,
+                additionMinNumberValue = page.additionMinNumberValue,
+                additionMaxNumberValue = page.additionMaxNumberValue,
+                additionActiveThemeName = page.additionActiveThemeName,
+                comparisonSlotCount = page.comparisonSlotCount,
+                comparisonMinVal = page.comparisonMinVal,
+                comparisonMaxVal = page.comparisonMaxVal,
+                comparisonMixAdditionEquations = page.comparisonMixAdditionEquations,
+                comparisonNumbersOnlyMode = page.comparisonNumbersOnlyMode,
+                comparisonActiveThemeName = page.comparisonActiveThemeName,
+                matchingLeftVariant = page.matchingLeftVariant,
+                matchingRightVariant = page.matchingRightVariant,
+                matchingSlotCount = page.matchingSlotCount,
+                matchingMinVal = page.matchingMinVal,
+                matchingMaxVal = page.matchingMaxVal,
+                matchingShuffleLeftColumn = page.matchingShuffleLeftColumn,
+                matchingObjectSlotPrefab = page.matchingObjectSlotPrefab,
+                recallSlotCount = page.recallSlotCount,
+                recallMinSequenceLength = page.recallMinSequenceLength,
+                recallMaxSequenceLength = page.recallMaxSequenceLength,
+                recallMinStartValue = page.recallMinStartValue,
+                recallMaxStartValue = page.recallMaxStartValue,
+                recallStep = page.recallStep,
+                recallCountBackwards = page.recallCountBackwards,
+                recallMinConsecutiveRevealed = page.recallMinConsecutiveRevealed,
+                recallMaxConsecutiveRevealed = page.recallMaxConsecutiveRevealed,
+                recallMinConsecutiveHidden = page.recallMinConsecutiveHidden,
+                recallMaxConsecutiveHidden = page.recallMaxConsecutiveHidden,
+                recallIsLearningMode = page.recallIsLearningMode,
+                recallIsSequenceFillMode = page.recallIsSequenceFillMode,
+                recallColorizeTextInsteadOfBox = page.recallColorizeTextInsteadOfBox,
+                recallScaleDownCardOnDrag = page.recallScaleDownCardOnDrag,
+                tracingSpellModeActive = page.tracingSpellModeActive,
+                tracingIsLearningMode = page.tracingIsLearningMode,
+                tracingCustomSpawnCount = page.tracingCustomSpawnCount,
+                tracingValuesToTrace = page.tracingValuesToTrace != null ? new List<string>(page.tracingValuesToTrace) : new List<string>(),
+                customGamePrefab = page.customGamePrefab,
+                howManySlotCount = page.howManySlotCount,
+                howManyMinCount = page.howManyMinCount,
+                howManyMaxCount = page.howManyMaxCount,
+                howManyDistractorCount = page.howManyDistractorCount,
+                howManyActiveThemeName = page.howManyActiveThemeName,
+                sequenceNumberMode = page.sequenceNumberMode,
+                sequenceNumberRepeatMode = page.sequenceNumberRepeatMode,
+                sequenceSlotCount = page.sequenceSlotCount,
+                sequenceColorCount = page.sequenceColorCount,
+                sequenceMinStart = page.sequenceMinStart,
+                sequenceMaxStart = page.sequenceMaxStart,
+                sequenceMinStep = page.sequenceMinStep,
+                sequenceMaxStep = page.sequenceMaxStep,
+                sequenceAllowBackwards = page.sequenceAllowBackwards,
+                crosswordWords = page.crosswordWords != null ? new List<string>(page.crosswordWords) : new List<string>(),
+                crosswordGridRows = page.crosswordGridRows,
+                crosswordGridColumns = page.crosswordGridColumns,
+                crosswordAllowDiagonals = page.crosswordAllowDiagonals,
+                crosswordAllowBackwards = page.crosswordAllowBackwards,
+                spellingMinNumber = page.spellingMinNumber,
+                spellingMaxNumber = page.spellingMaxNumber,
+                spellingQuestionCount = page.spellingQuestionCount,
+                spellingCustomNumbers = page.spellingCustomNumbers != null ? new List<int>(page.spellingCustomNumbers) : new List<int>(),
+                spellingHintMode = page.spellingHintMode,
+                countingPremadeSlotPrefab = page.countingPremadeSlotPrefab,
+                countingPremadeSlotData = page.countingPremadeSlotData,
+                recallPremadeSlotPrefab = page.recallPremadeSlotPrefab,
+                recallPremadeSlotData = page.recallPremadeSlotData,
+                showSoundButton = page.showSoundButton,
+                soundButtonValue = page.soundButtonValue
+            };
         }
 
         private List<DialogueLine> CopyDialogueLines(List<DialogueLine> original)
@@ -965,6 +1009,11 @@ namespace KidGame.Editor
                     crosswordGridColumns = p.crosswordGridColumns,
                     crosswordAllowDiagonals = p.crosswordAllowDiagonals,
                     crosswordAllowBackwards = p.crosswordAllowBackwards,
+                    spellingMinNumber = p.spellingMinNumber,
+                    spellingMaxNumber = p.spellingMaxNumber,
+                    spellingQuestionCount = p.spellingQuestionCount,
+                    spellingCustomNumbers = p.spellingCustomNumbers != null ? new List<int>(p.spellingCustomNumbers) : new List<int>(),
+                    spellingHintMode = p.spellingHintMode,
                     showSoundButton = p.showSoundButton,
                     soundButtonValue = p.soundButtonValue
                 });

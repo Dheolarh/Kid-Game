@@ -32,6 +32,8 @@ namespace KidGame.Mechanics.Comparison
         [Header("Object Mode Config")]
         [SerializeField] private bool numbersOnlyMode = false;
         [SerializeField] private GameObject[] objectCategoryPrefabs;
+        [Tooltip("Single template prefab used when a theme uses a Sprites array instead of individual Prefabs.")]
+        [SerializeField] private GameObject defaultObjectTemplatePrefab;
         [SerializeField] private List<ObjectCategoryTheme> themes;
 
         [Header("Tray Colors")]
@@ -172,29 +174,23 @@ namespace KidGame.Mechanics.Comparison
                 return;
             }
 
-            // Select active theme prefabs for object mode
-            var activePrefabs = GetActiveThemePrefabs();
-            if (activePrefabs == null || activePrefabs.Length == 0)
+            // Select active theme items (supports 1 template prefab + sprites[] or legacy prefabs[])
+            List<ThemeObjectItem> itemPool = new List<ThemeObjectItem>();
+            if (!numbersOnlyMode)
             {
-                activePrefabs = objectCategoryPrefabs;
-            }
+                itemPool = ObjectCategoryThemeUtility.ResolveItems(themes, objectCategoryPrefabs, defaultObjectTemplatePrefab);
 
-            if (!numbersOnlyMode && (activePrefabs == null || activePrefabs.Length == 0))
-            {
-                Debug.LogError("[ComparisonGame] No object prefabs assigned for Object Mode.");
-                return;
-            }
+                if (itemPool.Count == 0)
+                {
+                    Debug.LogError("[ComparisonGame] No object prefabs or sprites assigned for Object Mode.");
+                    return;
+                }
 
-            // Prepare unique prefabs for each slot from the pool
-            List<GameObject> prefabPool = new List<GameObject>();
-            if (!numbersOnlyMode && activePrefabs != null && activePrefabs.Length > 0)
-            {
-                prefabPool.AddRange(activePrefabs);
-                Shuffle(prefabPool);
+                Shuffle(itemPool);
 
                 // Set default properties for fallback/compatibility
-                LeftObjectPrefab = prefabPool[0];
-                RightObjectPrefab = prefabPool[prefabPool.Count > 1 ? 1 : 0];
+                LeftObjectPrefab = itemPool[0].prefab;
+                RightObjectPrefab = itemPool[itemPool.Count > 1 ? 1 : 0].prefab;
             }
             int poolIndex = 0;
 
@@ -226,31 +222,31 @@ namespace KidGame.Mechanics.Comparison
 
                 generatedKeys.Add(key);
 
-                GameObject leftObjPrefab = null;
-                GameObject rightObjPrefab = null;
+                ThemeObjectItem leftItem = default;
+                ThemeObjectItem rightItem = default;
 
-                if (!numbersOnlyMode && prefabPool.Count > 0)
+                if (!numbersOnlyMode && itemPool.Count > 0)
                 {
-                    if (prefabPool.Count == 1)
+                    if (itemPool.Count == 1)
                     {
-                        leftObjPrefab = prefabPool[0];
-                        rightObjPrefab = prefabPool[0];
+                        leftItem = itemPool[0];
+                        rightItem = itemPool[0];
                     }
                     else
                     {
-                        if (poolIndex >= prefabPool.Count - 1)
+                        if (poolIndex >= itemPool.Count - 1)
                         {
-                            Shuffle(prefabPool);
+                            Shuffle(itemPool);
                             poolIndex = 0;
                         }
 
-                        leftObjPrefab = prefabPool[poolIndex++];
-                        rightObjPrefab = prefabPool[poolIndex++];
+                        leftItem = itemPool[poolIndex++];
+                        rightItem = itemPool[poolIndex++];
 
-                        if (leftObjPrefab == rightObjPrefab)
+                        if (leftItem.prefab == rightItem.prefab && leftItem.spriteOverride == rightItem.spriteOverride)
                         {
-                            int nextIdx = poolIndex % prefabPool.Count;
-                            rightObjPrefab = prefabPool[nextIdx];
+                            int nextIdx = poolIndex % itemPool.Count;
+                            rightItem = itemPool[nextIdx];
                         }
                     }
                 }
@@ -260,7 +256,7 @@ namespace KidGame.Mechanics.Comparison
                 var slot = slotGo.GetComponent<ComparisonSlot>();
                 if (slot == null) slot = slotGo.AddComponent<ComparisonSlot>();
 
-                slot.Setup(left, right, this, numberBoxPrefab, plusSymbolPrefab, comparisonDropZonePrefab, leftObjPrefab, rightObjPrefab);
+                slot.Setup(left, right, this, numberBoxPrefab, plusSymbolPrefab, comparisonDropZonePrefab, leftItem.prefab, rightItem.prefab, leftItem.spriteOverride, rightItem.spriteOverride);
                 _slots.Add(slot);
             }
 

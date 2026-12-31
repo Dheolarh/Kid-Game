@@ -13,6 +13,7 @@ using KidGame.Mechanics.Tracing;
 using KidGame.Mechanics.HowMany;
 using KidGame.Mechanics.Sequence;
 using KidGame.Mechanics.Crossword;
+using KidGame.Mechanics.Spelling;
 
 namespace KidGame.Interface
 {
@@ -40,6 +41,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject howManyPortraitGo;
         [SerializeField] private GameObject sequencePortraitGo;
         [SerializeField] private GameObject crosswordPortraitGo;
+        [SerializeField] private GameObject spellingPortraitGo;
 
         [Header("Game Mode Prefabs — Landscape")]
         [SerializeField] private GameObject countingLandscapeGo;
@@ -51,6 +53,7 @@ namespace KidGame.Interface
         [SerializeField] private GameObject howManyLandscapeGo;
         [SerializeField] private GameObject sequenceLandscapeGo;
         [SerializeField] private GameObject crosswordLandscapeGo;
+        [SerializeField] private GameObject spellingLandscapeGo;
 
         [Header("UI Visual Styling References")]
         [SerializeField] private Image gameBackgroundImg;
@@ -89,6 +92,8 @@ namespace KidGame.Interface
         [SerializeField] private TMP_Text greatJobText;                 // "Great Job!" text
 
         [Header("Debug / Perf Testing")]
+        [Tooltip("If true, clicking Continue/Next skips to the next page without requiring the current page's task to be completed.")]
+        [SerializeField] private bool allowSkipIncompletePages = false;
         [Tooltip("Disables all mascot GameObjects and animation triggers for this build. Used to isolate whether mascot animation is a source of in-game lag.")]
         [SerializeField] private bool disableMascotAnimations = false;
         [SerializeField] private GameObject endConfettiObject;          // Confetti object
@@ -462,6 +467,9 @@ namespace KidGame.Interface
                         break;
                     case GameType.Crossword:
                         _totalCorrectRequired += (page.crosswordWords != null && page.crosswordWords.Count > 0) ? page.crosswordWords.Count : 5;
+                        break;
+                    case GameType.Spelling:
+                        _totalCorrectRequired += (page.spellingCustomNumbers != null && page.spellingCustomNumbers.Count > 0) ? page.spellingCustomNumbers.Count : Mathf.Max(1, page.spellingQuestionCount);
                         break;
                     case GameType.Addition:
                         _totalCorrectRequired += page.additionSlotCount;
@@ -879,6 +887,7 @@ namespace KidGame.Interface
                 case GameType.HowMany:    return portrait ? howManyPortraitGo    : (howManyLandscapeGo != null ? howManyLandscapeGo : howManyPortraitGo);
                 case GameType.Sequence:   return portrait ? sequencePortraitGo   : (sequenceLandscapeGo != null ? sequenceLandscapeGo : sequencePortraitGo);
                 case GameType.Crossword:  return portrait ? crosswordPortraitGo  : (crosswordLandscapeGo != null ? crosswordLandscapeGo : crosswordPortraitGo);
+                case GameType.Spelling:   return portrait ? spellingPortraitGo   : (spellingLandscapeGo != null ? spellingLandscapeGo : spellingPortraitGo);
                 case GameType.Map:        return page != null ? page.customGamePrefab : null;
                 default:                  return page != null ? page.customGamePrefab : null;
             }
@@ -1005,6 +1014,15 @@ namespace KidGame.Interface
                     {
                         crossword.Configure(page.crosswordWords, page.crosswordGridRows, page.crosswordGridColumns, page.crosswordAllowDiagonals, page.crosswordAllowBackwards);
                         SetupNextButton(crossword.NextButton);
+                    }
+                    break;
+
+                case GameType.Spelling:
+                    var spelling = _activeGameModeInstance?.GetComponent<SpellingGameManager>();
+                    if (spelling != null)
+                    {
+                        spelling.Configure(page.spellingMinNumber, page.spellingMaxNumber, page.spellingQuestionCount, page.spellingCustomNumbers, page.spellingHintMode);
+                        SetupNextButton(spelling.NextButton);
                     }
                     break;
 
@@ -1194,6 +1212,14 @@ namespace KidGame.Interface
                 }
             },
             {
+                GameType.Spelling, new string[]
+                {
+                    "Spell out the number using the keyboard, {playername}!",
+                    "Wait, {playername}! Finish spelling the number first!",
+                    "Tap the letters to spell the number before moving on, {playername}!"
+                }
+            },
+            {
                 GameType.Addition, new string[]
                 {
                     "Let's solve this math problem first, {playername}!",
@@ -1368,7 +1394,7 @@ namespace KidGame.Interface
             }
 
             // Check if the current round's task is completed
-            if (!IsCurrentRoundCompleted())
+            if (!allowSkipIncompletePages && !IsCurrentRoundCompleted())
             {
                 TriggerMascotWrong();
 
@@ -2136,6 +2162,10 @@ namespace KidGame.Interface
                 case GameType.Crossword:
                     var crossword = _activeGameModeInstance.GetComponent<CrosswordGameManager>();
                     return crossword != null && crossword.IsRoundCompleted();
+
+                case GameType.Spelling:
+                    var spelling = _activeGameModeInstance.GetComponent<SpellingGameManager>();
+                    return spelling != null && spelling.IsRoundCompleted();
             }
 
             if (page.customGamePrefab != null)

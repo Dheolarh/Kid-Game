@@ -20,7 +20,8 @@ namespace KidGame.Interface
         Map,
         HowMany,
         Sequence,
-        Crossword
+        Crossword,
+        Spelling
     }
 
     public enum ArithmeticOperation
@@ -166,6 +167,15 @@ namespace KidGame.Interface
         [Range(4, 14)] public int crosswordGridColumns = 9;
         public bool crosswordAllowDiagonals = false;
         public bool crosswordAllowBackwards = false;
+
+        [Header("Spelling Game Settings")]
+        public int spellingMinNumber = 1;
+        public int spellingMaxNumber = 100;
+        [Range(1, 10)] public int spellingQuestionCount = 1;
+        [Tooltip("Optional explicit list of numbers to spell in order. Leave empty to pick random numbers between Min and Max.")]
+        public List<int> spellingCustomNumbers = new List<int>();
+        [Tooltip("Show the full answer faded out and restore each letter's color as the player types it.")]
+        public bool spellingHintMode = false;
 
         [Header("Sound Button Settings")]
         [Tooltip("Show the scene-level Sound button on this page. Independent of the Tracing game, which " +

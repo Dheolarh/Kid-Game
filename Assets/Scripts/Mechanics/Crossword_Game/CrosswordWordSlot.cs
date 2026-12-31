@@ -10,6 +10,7 @@ namespace KidGame.Mechanics.Crossword
 
         public string Word { get; private set; }
         public bool IsFound { get; private set; }
+        public TMP_Text WordText => wordText;
 
         private Color _defaultTextColor;
         private bool _cachedColor;

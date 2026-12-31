@@ -220,6 +220,35 @@ namespace KidGame.Mechanics.Crossword
                 slot.Setup(word);
                 _wordSlots.Add(slot);
             }
+
+            NormalizeWordFontSizes();
+        }
+
+        private void NormalizeWordFontSizes()
+        {
+            if (_wordSlots.Count == 0) return;
+
+            Canvas.ForceUpdateCanvases();
+
+            float minFontSize = float.MaxValue;
+            foreach (var slot in _wordSlots)
+            {
+                if (slot == null || slot.WordText == null) continue;
+                slot.WordText.ForceMeshUpdate();
+                if (slot.WordText.fontSize < minFontSize)
+                {
+                    minFontSize = slot.WordText.fontSize;
+                }
+            }
+
+            if (minFontSize <= 0f || minFontSize == float.MaxValue) return;
+
+            foreach (var slot in _wordSlots)
+            {
+                if (slot == null || slot.WordText == null) continue;
+                slot.WordText.enableAutoSizing = false;
+                slot.WordText.fontSize = minFontSize;
+            }
         }
 
         private List<(int dr, int dc)> GetAllowedDirections()

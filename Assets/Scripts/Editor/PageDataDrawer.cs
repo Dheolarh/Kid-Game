@@ -32,6 +32,7 @@ namespace KidGame.Editor
         private const string HowManyHeader = "How Many Game Settings";
         private const string SequenceHeader = "Sequence Game Settings";
         private const string CrosswordHeader = "Crossword / Word Search Settings";
+        private const string SpellingHeader = "Spelling Game Settings";
 
         /// <summary>Returns the field names that belong to a given game type.</summary>
         private static string[] GetFieldsFor(GameType type)
@@ -116,6 +117,13 @@ namespace KidGame.Editor
                         "crosswordAllowDiagonals", "crosswordAllowBackwards"
                     };
 
+                case GameType.Spelling:
+                    return new[]
+                    {
+                        "spellingMinNumber", "spellingMaxNumber",
+                        "spellingQuestionCount", "spellingCustomNumbers", "spellingHintMode"
+                    };
+
                 default:
                     return new string[0];
             }
@@ -135,6 +143,7 @@ namespace KidGame.Editor
                 case GameType.HowMany:    return HowManyHeader;
                 case GameType.Sequence:   return SequenceHeader;
                 case GameType.Crossword:  return CrosswordHeader;
+                case GameType.Spelling:   return SpellingHeader;
                 default:                  return "Game Settings";
             }
         }

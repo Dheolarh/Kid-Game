@@ -270,6 +270,7 @@ namespace KidGame.Mechanics.Counting
             var outlines = GetComponentsInChildren<Outline>(true);
             foreach (var o in outlines) if (o != null) o.enabled = false;
 
+            Vector3 startWorldPos = transform.position;
             transform.SetParent(zoneTransform, worldPositionStays: true);
 
             var rt = GetComponent<RectTransform>();
@@ -278,26 +279,33 @@ namespace KidGame.Mechanics.Counting
                 rt.anchorMin = new Vector2(0.5f, 0.5f);
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = Vector2.zero;
+                transform.position = startWorldPos;
             }
 
             Vector3 targetAcceptedScale = Vector3.one * acceptedScaleMultiplier;
 
             transform.DOScale(targetAcceptedScale, snapDuration).SetEase(Ease.OutBack);
-            transform.DOMove(zoneTransform.position, snapDuration)
-                     .SetEase(Ease.OutBack)
-                     .OnComplete(() =>
-                     {
-                         if (rt != null)
+            if (rt != null)
+            {
+                rt.DOAnchorPos(Vector2.zero, snapDuration)
+                  .SetEase(Ease.OutBack)
+                  .OnComplete(() =>
+                  {
+                      rt.anchoredPosition = Vector2.zero;
+                      transform.localScale = targetAcceptedScale;
+                      transform.DOPunchScale(targetAcceptedScale * 0.15f, 0.35f, 6, 0.5f);
+                  });
+            }
+            else
+            {
+                transform.DOMove(zoneTransform.position, snapDuration)
+                         .SetEase(Ease.OutBack)
+                         .OnComplete(() =>
                          {
-                             rt.anchorMin = new Vector2(0.5f, 0.5f);
-                             rt.anchorMax = new Vector2(0.5f, 0.5f);
-                             rt.pivot = new Vector2(0.5f, 0.5f);
-                             rt.anchoredPosition = Vector2.zero;
-                         }
-                         transform.localScale = targetAcceptedScale;
-                         transform.DOPunchScale(targetAcceptedScale * 0.15f, 0.35f, 6, 0.5f);
-                     });
+                             transform.localScale = targetAcceptedScale;
+                             transform.DOPunchScale(targetAcceptedScale * 0.15f, 0.35f, 6, 0.5f);
+                         });
+            }
         }
 
         // ── Private Helpers ───────────────────────────────────────────────────

@@ -13,7 +13,7 @@ namespace KidGame.Mechanics.Counting
         /// <summary>The object count this slot was set up with.</summary>
         public int CorrectCount { get; private set; }
 
-        public void Setup(GameObject objectPrefab, int count, CountingGameManager manager)
+        public void Setup(GameObject objectPrefab, int count, CountingGameManager manager, Sprite spriteOverride = null)
         {
             CorrectCount = count;
 
@@ -25,7 +25,7 @@ namespace KidGame.Mechanics.Counting
 
             for (int i = 0; i < count; i++)
             {
-                var obj = Instantiate(objectPrefab, objectGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(new ThemeObjectItem(objectPrefab, spriteOverride), objectGrid);
 
                 var rt = obj.GetComponent<RectTransform>();
                 if (rt != null) rt.sizeDelta = new Vector2(120f, 120f);
@@ -56,11 +56,22 @@ namespace KidGame.Mechanics.Counting
 
         public void Setup(System.Collections.Generic.List<GameObject> itemPrefabs, System.Collections.Generic.List<int> itemValues, int totalSum, CountingGameManager manager, bool isFingerMode = false)
         {
+            var items = new System.Collections.Generic.List<ThemeObjectItem>(itemPrefabs != null ? itemPrefabs.Count : 0);
+            if (itemPrefabs != null)
+            {
+                foreach (var p in itemPrefabs)
+                    items.Add(new ThemeObjectItem(p, null));
+            }
+            Setup(items, itemValues, totalSum, manager, isFingerMode);
+        }
+
+        public void Setup(System.Collections.Generic.List<ThemeObjectItem> items, System.Collections.Generic.List<int> itemValues, int totalSum, CountingGameManager manager, bool isFingerMode = false)
+        {
             CorrectCount = totalSum;
             int seqCount = 1;
 
-            bool isFinger = isFingerMode || (itemPrefabs != null && itemPrefabs.Count > 0 && itemPrefabs[0] != null &&
-                            itemPrefabs[0].name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            bool isFinger = isFingerMode || (items != null && items.Count > 0 && items[0].prefab != null &&
+                            items[0].prefab.name.IndexOf("finger", System.StringComparison.OrdinalIgnoreCase) >= 0);
 
             float itemWidth = isFinger ? 155f : 160f;
             float itemHeight = isFinger ? 250f : 160f;
@@ -78,9 +89,9 @@ namespace KidGame.Mechanics.Counting
                 slotHlg.padding.bottom = 15;
             }
 
-            for (int i = 0; i < itemPrefabs.Count; i++)
+            for (int i = 0; i < items.Count; i++)
             {
-                var obj = Instantiate(itemPrefabs[i], objectGrid);
+                var obj = ObjectCategoryThemeUtility.InstantiateItem(items[i], objectGrid);
 
                 var rt = obj.GetComponent<RectTransform>();
                 if (rt != null) rt.sizeDelta = new Vector2(itemWidth, itemHeight);
@@ -107,9 +118,9 @@ namespace KidGame.Mechanics.Counting
             }
 
             dropZone.Setup(totalSum, () => manager.OnSlotAnswered(this));
-            _itemCount = itemPrefabs.Count;
+            _itemCount = items.Count;
             _isSetup = true;
-            AdjustHeights(itemPrefabs.Count);
+            AdjustHeights(items.Count);
         }
 
         private float _initialSlotHeight = -1f;
