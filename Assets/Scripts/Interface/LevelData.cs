@@ -183,7 +183,7 @@ namespace KidGame.Interface
         public bool showSoundButton = false;
 
         [Tooltip("What the Sound button plays when tapped. Accepts a number (\"7\") or a letter (\"B\"). " +
-                 "Loaded from Resources/Audio/1 - 50/ or Resources/Audio/A - Z/.")]
+                 "Loaded from Resources/Audio/Numbers/ or Resources/Audio/A - Z/.")]
         public string soundButtonValue = "";
     }
 

@@ -238,7 +238,7 @@ namespace KidGame.Editor
                     if (page.showSoundButton && string.IsNullOrEmpty(page.soundButtonValue))
                     {
                         EditorGUILayout.HelpBox(
-                            "No sound value set. Clips are loaded from Resources/Audio/1 - 50/ for numbers " +
+                            "No sound value set. Clips are loaded from Resources/Audio/Numbers/ for numbers " +
                             "and Resources/Audio/A - Z/ for letters.",
                             MessageType.Warning);
                     }

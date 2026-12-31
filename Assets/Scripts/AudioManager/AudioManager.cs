@@ -399,7 +399,7 @@ namespace KidGame.Audio
                 return;
             }
 
-            AudioClip voiceClip = Resources.Load<AudioClip>($"Audio/1 - 50/{cleanNum}");
+            AudioClip voiceClip = Resources.Load<AudioClip>($"Audio/Numbers/{cleanNum}");
             if (voiceClip == null)
             {
                 PlayLetterVoice(cleanNum, customSource);

@@ -63,7 +63,7 @@ namespace KidGame.Interface
             {
                 // Fallback direct load if AudioManager instance not present
                 string cleanNum = numberStr.Trim().Trim('\'', '"');
-                AudioClip clip = Resources.Load<AudioClip>($"Audio/1 - 50/{cleanNum}");
+                AudioClip clip = Resources.Load<AudioClip>($"Audio/Numbers/{cleanNum}");
                 if (clip != null && audioSource != null)
                 {
                     audioSource.PlayOneShot(clip);
